@@ -118,7 +118,7 @@ function doPost(e) {
     if (
       !subject ||
       subject.length > HRMS_CONFIG.MAX_SUBJECT_LENGTH ||
-      /[\\r\\n\\u0000-\\u001F\\u007F]/.test(subject)
+      /[\r\n\u0000-\u001F\u007F]/.test(subject)
     ) {
       return jsonResponse({ ok: false, error: "Invalid email subject." });
     }
@@ -214,7 +214,7 @@ function getEmailQuotaStatus() {
 function isValidSingleEmailAddress(value) {
   return typeof value === "string" &&
     value.length <= 254 &&
-    /^[^\\s@,;<>]+@[^\\s@,;<>]+\\.[^\\s@,;<>]+$/.test(value);
+    /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(value);
 }
 
 /**
@@ -240,10 +240,10 @@ function constantTimeEquals(candidate, expected) {
  */
 function htmlToPlainText(html) {
   return String(html)
-    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi, " ")
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi, " ")
-    .replace(/<\\/(p|div|tr|h[1-6]|li)>/gi, "\\n")
-    .replace(/<br\\s*\\/?\\s*>/gi, "\\n")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ")
+    .replace(/<\/(p|div|tr|h[1-6]|li)>/gi, "\n")
+    .replace(/<br\s*\/?\s*>/gi, "\n")
     .replace(/<[^>]*>/g, " ")
     .replace(/&nbsp;/gi, " ")
     .replace(/&amp;/gi, "&")
@@ -251,9 +251,9 @@ function htmlToPlainText(html) {
     .replace(/&gt;/gi, ">")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
-    .replace(/[ \\t]+/g, " ")
-    .replace(/\\n[ \\t]+/g, "\\n")
-    .replace(/\\n{3,}/g, "\\n\\n")
+    .replace(/[ \t]+/g, " ")
+    .replace(/\n[ \t]+/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
 
