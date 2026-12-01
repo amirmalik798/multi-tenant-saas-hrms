@@ -54,6 +54,7 @@ function doGet() {
   return jsonResponse({
     ok: true,
     service: "HRMS Live Email Gateway",
+    version: "2026-12-01.1",
     status: "active"
   });
 }
