@@ -941,6 +941,7 @@ export async function POST(
           status: "ok",
           message: "Employee invitation created and sent successfully",
           emailSent: true,
+          emailMode: "live",
           emailProvider: "resend",
           invitation: invitationResult.rows[0],
           invitationUrl: invitationUrl.toString(),
