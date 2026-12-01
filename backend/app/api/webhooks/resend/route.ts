@@ -252,7 +252,7 @@ export async function POST(request: Request) {
                  'email.failed',
                  'email.delivery_delayed',
                  'email.suppressed'
-               ) THEN COALESCE($4, last_error)
+               ) THEN COALESCE(LEFT($4, 500), last_error)
                ELSE last_error
              END,
              updated_at = NOW()
