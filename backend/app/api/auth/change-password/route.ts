@@ -341,6 +341,7 @@ export async function POST(request: Request) {
          r.name AS role_name,
          r.scope AS role_scope,
          r.organization_id AS role_organization_id,
+         o.name AS organization_name,
          o.status AS organization_status,
          e.employment_status
        FROM public.users AS u
@@ -508,6 +509,10 @@ export async function POST(request: Request) {
         to: updatedUser.email,
         changedAt: updatedUser.password_changed_at,
         roleName: identity.roleName,
+        organizationName:
+          typeof user.organization_name === "string"
+            ? user.organization_name
+            : null,
         changeType: "PASSWORD_CHANGED",
       });
       notificationEmailSent = true;
