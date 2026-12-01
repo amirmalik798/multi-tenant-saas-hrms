@@ -210,7 +210,10 @@ async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
     if (
       existing.status === "SENDING" &&
       existing.last_attempt_at &&
-      Date.now() - new Date(existing.last_attempt_at).getTime() >
+      Date.now() -
+        (existing.last_attempt_at instanceof Date
+          ? existing.last_attempt_at.getTime()
+          : new Date(existing.last_attempt_at).getTime()) >
         23 * 60 * 60 * 1000
     ) {
       await updateDeliveryFailure(
