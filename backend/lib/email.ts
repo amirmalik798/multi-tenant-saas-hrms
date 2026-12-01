@@ -149,6 +149,7 @@ async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
   const client = await pool.connect();
   let advisoryLockAcquired = false;
   let deliveryId: string | null = null;
+  let deliveryAttemptStarted = false;
 
   try {
     // Serializes concurrent requests for the same logical email across
@@ -224,6 +225,7 @@ async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
          WHERE id = $1`,
         [deliveryId],
       );
+      deliveryAttemptStarted = true;
 
       let shouldRetry = false;
 
@@ -311,7 +313,7 @@ async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
       `Resend could not accept the email after ${MAX_SEND_ATTEMPTS} attempts.`,
     );
   } catch (error) {
-    if (deliveryId) {
+    if (deliveryId && deliveryAttemptStarted) {
       await updateDeliveryFailure(
         client,
         deliveryId,
