@@ -715,6 +715,7 @@ export async function POST(
       metadata: {
         organizationName: organization.name,
         organizationStatus: organization.status,
+        emailMode: "live",
         emailProvider,
       },
     });
@@ -778,6 +779,7 @@ export async function POST(
               },
               metadata: {
                 organizationName: organization.name,
+                deliveryMode: "live",
                 deliveryProvider: emailProvider,
                 emailProvider,
               },
@@ -821,6 +823,7 @@ export async function POST(
         status: "ok",
         message: "Invitation email sent successfully",
         emailSent: true,
+        emailMode: "live",
         emailProvider,
         invitation: {
           id: invitation.id,
