@@ -184,6 +184,7 @@ export async function POST(request: Request, context: RouteContext) {
         workforceRole: invitation.role_name,
         invitationUrl: invitationUrl.toString(),
         expiresAt: expiresAt.toISOString(),
+        idempotencyKey: `employee-invitation-resend:${row.id}:${tokenHash}`,
       });
     } catch (emailError) {
       await client.query("ROLLBACK");
