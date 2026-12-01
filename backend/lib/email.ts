@@ -1,8 +1,14 @@
+import { createHash } from "node:crypto";
+import type { PoolClient } from "pg";
+
+import { pool } from "./db";
+
 type OrganizationAdminInvitationEmail = {
   to: string;
   organizationName: string;
   invitationUrl: string;
   expiresAt: string | Date;
+  idempotencyKey: string;
 };
 
 type EmployeeInvitationEmail = {
@@ -12,17 +18,20 @@ type EmployeeInvitationEmail = {
   workforceRole: string;
   invitationUrl: string;
   expiresAt: string | Date;
+  idempotencyKey: string;
 };
 
 type PasswordResetEmail = {
   to: string;
   resetUrl: string;
   expiresAt: string | Date;
+  idempotencyKey: string;
 };
 
 type PasswordChangedNotificationEmail = {
   to: string;
   changedAt: string | Date;
+  idempotencyKey: string;
 };
 
 type EmailRequest = {
@@ -31,7 +40,18 @@ type EmailRequest = {
   subject: string;
   text: string;
   html: string;
+  idempotencyKey: string;
 };
+
+type EmailDeliveryRow = {
+  id: string;
+  payload_hash: string;
+  status: string;
+  attempt_count: number;
+};
+
+const MAX_SEND_ATTEMPTS = 3;
+const RETRY_DELAYS_MS = [500, 1500];
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => {
@@ -48,79 +68,271 @@ function escapeHtml(value: string): string {
 }
 
 function getResendConfiguration() {
-  const apiKey = process.env.RESEND_API_KEY;
-  const fromEmail = process.env.MAIL_FROM_EMAIL;
-  const fromName = process.env.MAIL_FROM_NAME || "HRMS Platform";
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const fromEmail = process.env.MAIL_FROM_EMAIL?.trim();
+  const fromName = process.env.MAIL_FROM_NAME?.trim() || "HRMS Platform";
 
   if (!apiKey) {
     throw new Error("RESEND_API_KEY is not configured.");
   }
 
   if (!fromEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)) {
-    throw new Error("MAIL_FROM_EMAIL must be a valid address on a verified Resend sending domain.");
+    throw new Error(
+      "MAIL_FROM_EMAIL must be a valid address on a verified Resend sending domain.",
+    );
   }
 
   return { apiKey, fromEmail, fromName };
 }
 
+function getProviderIdempotencyKey(idempotencyKey: string): string {
+  if (!idempotencyKey.trim() || idempotencyKey.length > 256) {
+    throw new Error("Email idempotency key must contain 1–256 characters.");
+  }
+
+  // Do not expose internal identifiers or reset-token hashes to the provider.
+  return `hrms-${createHash("sha256").update(idempotencyKey).digest("hex")}`;
+}
+
+function isAlreadyAcceptedStatus(status: string): boolean {
+  return [
+    "SENT",
+    "DELIVERED",
+    "DELIVERY_DELAYED",
+    "BOUNCED",
+    "COMPLAINED",
+    "SUPPRESSED",
+  ].includes(status);
+}
+
+async function updateDeliveryFailure(
+  client: PoolClient,
+  deliveryId: string,
+  errorMessage: string,
+): Promise<void> {
+  await client.query(
+    `UPDATE public.email_deliveries
+     SET status = 'FAILED',
+         last_error = $2,
+         updated_at = NOW()
+     WHERE id = $1`,
+    [deliveryId, errorMessage.slice(0, 500)],
+  );
+}
+
 async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
   const { apiKey, fromEmail, fromName } = getResendConfiguration();
+  const providerIdempotencyKey = getProviderIdempotencyKey(
+    email.idempotencyKey,
+  );
 
-  let response: Response;
+  const categoryTag = email.category
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, "-")
+    .slice(0, 256);
+
+  const payload = {
+    from: `${fromName} <${fromEmail}>`,
+    to: [email.to],
+    subject: email.subject,
+    text: email.text,
+    html: email.html,
+    tags: [{ name: "category", value: categoryTag }],
+  };
+
+  // The body is intentionally not persisted: it can contain invitation or
+  // password-reset links. Only a hash and delivery metadata are retained.
+  const payloadHash = createHash("sha256")
+    .update(JSON.stringify(payload))
+    .digest("hex");
+
+  const client = await pool.connect();
+  let advisoryLockAcquired = false;
+  let deliveryId: string | null = null;
 
   try {
-    response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: `${fromName} <${fromEmail}>`,
-        to: [email.to],
-        subject: email.subject,
-        text: email.text,
-        html: email.html,
-        tags: [
-          {
-            name: "category",
-            value: email.category.toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 256),
+    // Serializes concurrent requests for the same logical email across
+    // multiple backend instances, not just within one Node.js process.
+    await client.query(
+      "SELECT pg_advisory_lock(hashtextextended($1::text, 0))",
+      [email.idempotencyKey],
+    );
+    advisoryLockAcquired = true;
+
+    await client.query(
+      `INSERT INTO public.email_deliveries (
+         idempotency_key,
+         payload_hash,
+         provider,
+         category,
+         recipient_email,
+         subject,
+         status
+       )
+       VALUES ($1, $2, 'resend', $3, $4, $5, 'PENDING')
+       ON CONFLICT (idempotency_key) DO NOTHING`,
+      [
+        email.idempotencyKey,
+        payloadHash,
+        email.category,
+        email.to,
+        email.subject,
+      ],
+    );
+
+    const existingResult = await client.query<EmailDeliveryRow>(
+      `SELECT id, payload_hash, status, attempt_count
+       FROM public.email_deliveries
+       WHERE idempotency_key = $1
+       FOR UPDATE`,
+      [email.idempotencyKey],
+    );
+
+    const existing = existingResult.rows[0];
+
+    if (!existing) {
+      throw new Error("Could not create or load the email delivery record.");
+    }
+
+    deliveryId = existing.id;
+
+    if (existing.payload_hash !== payloadHash) {
+      throw new Error(
+        "An email idempotency key was reused with different message content.",
+      );
+    }
+
+    if (isAlreadyAcceptedStatus(existing.status)) {
+      return;
+    }
+
+    if (existing.status === "FAILED") {
+      throw new Error(
+        "This email event has already exhausted its delivery attempts. Create a new business event to send a new message.",
+      );
+    }
+
+    let lastError = "Unknown Resend delivery error";
+
+    for (let attempt = 1; attempt <= MAX_SEND_ATTEMPTS; attempt += 1) {
+      await client.query(
+        `UPDATE public.email_deliveries
+         SET status = 'SENDING',
+             attempt_count = attempt_count + 1,
+             last_attempt_at = NOW(),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [deliveryId],
+      );
+
+      let shouldRetry = false;
+
+      try {
+        const response = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+            "Idempotency-Key": providerIdempotencyKey,
           },
-        ],
-      }),
-      signal: AbortSignal.timeout(30000),
-    });
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(15000),
+        });
+
+        if (!response.ok) {
+          const responseBody = await response.json().catch(() => null) as
+            | { message?: unknown; name?: unknown }
+            | null;
+
+          const providerMessage =
+            typeof responseBody?.message === "string"
+              ? responseBody.message.slice(0, 300)
+              : `HTTP ${response.status}`;
+
+          lastError = `Resend rejected the request: ${providerMessage}`;
+
+          const providerCode =
+            typeof responseBody?.name === "string"
+              ? responseBody.name
+              : "";
+
+          shouldRetry =
+            response.status === 429 ||
+            response.status >= 500 ||
+            (response.status === 409 &&
+              providerCode === "concurrent_idempotent_requests");
+        } else {
+          const result: unknown = await response.json();
+
+          if (
+            typeof result === "object" &&
+            result !== null &&
+            "id" in result &&
+            typeof (result as { id?: unknown }).id === "string"
+          ) {
+            const providerMessageId = (result as { id: string }).id;
+
+            await client.query(
+              `UPDATE public.email_deliveries
+               SET status = 'SENT',
+                   provider_message_id = $2,
+                   sent_at = NOW(),
+                   last_error = NULL,
+                   updated_at = NOW()
+               WHERE id = $1`,
+              [deliveryId, providerMessageId],
+            );
+
+            return;
+          }
+
+          lastError = "Resend returned a successful response without a message ID.";
+          shouldRetry = true;
+        }
+      } catch (error) {
+        lastError =
+          error instanceof Error
+            ? `Resend request failed: ${error.name}`
+            : "Resend request failed for an unknown reason.";
+        shouldRetry = true;
+      }
+
+      if (!shouldRetry || attempt === MAX_SEND_ATTEMPTS) {
+        break;
+      }
+
+      await new Promise((resolve) =>
+        setTimeout(resolve, RETRY_DELAYS_MS[attempt - 1] ?? 1500),
+      );
+    }
+
+    await updateDeliveryFailure(client, deliveryId, lastError);
+    throw new Error(
+      `Resend could not accept the email after ${MAX_SEND_ATTEMPTS} attempts.`,
+    );
   } catch (error) {
-    console.error(
-      `Resend request failed for ${email.category}:`,
-      error instanceof Error ? error.name : "Unknown error",
-    );
-    throw new Error("Could not reach the Resend email service.");
-  }
-
-  if (!response.ok) {
-    const responseText = await response.text().catch(() => "");
-    console.error(
-      `Resend rejected ${email.category}: HTTP ${response.status}.`,
-      responseText.slice(0, 500),
-    );
-    throw new Error(`Resend rejected the email (HTTP ${response.status}).`);
-  }
-
-  let result: unknown;
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error("Resend returned an invalid response.");
-  }
-
-  if (
-    typeof result !== "object" ||
-    result === null ||
-    !("id" in result) ||
-    typeof (result as { id?: unknown }).id !== "string"
-  ) {
-    throw new Error("Resend did not return an email message ID.");
+    if (deliveryId) {
+      await updateDeliveryFailure(
+        client,
+        deliveryId,
+        error instanceof Error ? error.message : "Unknown email delivery failure.",
+      ).catch((updateError) => {
+        console.error("Could not update the email delivery failure record:", updateError);
+      });
+    }
+    throw error;
+  } finally {
+    if (advisoryLockAcquired) {
+      await client
+        .query(
+          "SELECT pg_advisory_unlock(hashtextextended($1::text, 0))",
+          [email.idempotencyKey],
+        )
+        .catch((error) => {
+          console.error("Could not release the email delivery advisory lock:", error);
+        });
+    }
+    client.release();
   }
 }
 
@@ -129,6 +341,7 @@ export async function sendOrganizationAdminInvitationEmail({
   organizationName,
   invitationUrl,
   expiresAt,
+  idempotencyKey,
 }: OrganizationAdminInvitationEmail): Promise<void> {
   const safeOrganizationName = escapeHtml(organizationName);
   const safeInvitationUrl = escapeHtml(invitationUrl);
@@ -136,6 +349,7 @@ export async function sendOrganizationAdminInvitationEmail({
 
   await sendConfiguredEmail({
     category: "Organization Admin Invitation",
+    idempotencyKey,
     to,
     subject: `Invitation to ${organizationName} - HRMS Platform`,
     text: [
@@ -179,6 +393,7 @@ export async function sendEmployeeInvitationEmail({
   workforceRole,
   invitationUrl,
   expiresAt,
+  idempotencyKey,
 }: EmployeeInvitationEmail): Promise<void> {
   const greetingName = employeeName.trim() || "there";
   const displayRoleName = workforceRole.replace(/_/g, " ");
@@ -191,6 +406,7 @@ export async function sendEmployeeInvitationEmail({
 
   await sendConfiguredEmail({
     category: "Employee Invitation",
+    idempotencyKey,
     to,
     subject: `Invitation to join ${organizationName} - HRMS Platform`,
     text: [
@@ -234,12 +450,14 @@ export async function sendPasswordResetEmail({
   to,
   resetUrl,
   expiresAt,
+  idempotencyKey,
 }: PasswordResetEmail): Promise<void> {
   const safeResetUrl = escapeHtml(resetUrl);
   const expiryText = new Date(expiresAt).toUTCString();
 
   await sendConfiguredEmail({
     category: "Password Reset",
+    idempotencyKey,
     to,
     subject: "Reset your password - HRMS Platform",
     text: [
@@ -279,11 +497,13 @@ export async function sendPasswordResetEmail({
 export async function sendPasswordChangedNotificationEmail({
   to,
   changedAt,
+  idempotencyKey,
 }: PasswordChangedNotificationEmail): Promise<void> {
   const changedAtText = new Date(changedAt).toUTCString();
 
   await sendConfiguredEmail({
     category: "Password Changed Security Notification",
+    idempotencyKey,
     to,
     subject: "Your HRMS Platform password was changed",
     text: [
