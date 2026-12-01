@@ -783,7 +783,6 @@ export async function POST(
           tokenHash,
           actor.userId,
           expiresAt,
-          idempotencyKey: `employee-invitation:${invitationResult.rows[0].id}`,
         ],
       );
 
@@ -845,6 +844,7 @@ export async function POST(
           workforceRole: role.name,
           invitationUrl: invitationUrl.toString(),
           expiresAt,
+          idempotencyKey: `employee-invitation:${invitationResult.rows[0].id}`,
         });
       } catch (deliveryError) {
         console.error(
