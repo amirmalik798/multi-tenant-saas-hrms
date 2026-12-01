@@ -1,0 +1,50 @@
+name: Backend quality checks
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-quality.yml"
+  push:
+    branches:
+      - feature/resend-email-delivery-2026-12-01
+
+jobs:
+  backend:
+    name: Backend install, types, lint and production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      SESSION_PASSWORD: ci-primary-session-secret-123456789012345678901234567890
+      ORGANIZATION_SESSION_PASSWORD: ci-organization-session-secret-123456789012345
+      EMPLOYEE_SESSION_PASSWORD: ci-employee-session-secret-12345678901234567890
+      RATE_LIMIT_HMAC_SECRET: ci-rate-limit-hmac-secret-12345678901234567890
+      APP_ORIGIN: http://localhost:3001
+      FRONTEND_URL: http://localhost:3001
+      PASSWORD_RESET_BASE_URL: http://localhost:3001
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: TypeScript validation
+        run: npx tsc --noEmit
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
