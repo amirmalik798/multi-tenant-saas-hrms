@@ -143,6 +143,7 @@ async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
   const client = await pool.connect();
   let advisoryLockAcquired = false;
   let deliveryId: string | null = null;
+  let releaseError: Error | undefined;
   let deliveryAttemptStarted = false;
 
   try {
@@ -354,9 +355,15 @@ async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
         )
         .catch((error) => {
           console.error("Could not release the email delivery advisory lock:", error);
+          releaseError =
+            error instanceof Error
+              ? error
+              : new Error("Email delivery advisory lock release failed.");
         });
     }
-    client.release();
+    // A connection that may still hold a session advisory lock must not
+    // return to the shared pool.
+    client.release(releaseError);
   }
 }
 
