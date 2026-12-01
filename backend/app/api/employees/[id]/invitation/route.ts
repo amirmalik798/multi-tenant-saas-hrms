@@ -828,7 +828,7 @@ export async function POST(
 
       // Determine the configured provider for accurate error reporting
       // and history metadata. The email service validates EMAIL_MODE.
-      const emailMode = process.env.EMAIL_MODE;
+      const emailMode = process.env.EMAIL_MODE?.trim().toLowerCase();
 
       const emailProvider =
         emailMode === "live"

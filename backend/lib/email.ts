@@ -75,7 +75,7 @@ function workforceRoleLabel(roleName: string): string {
 }
 
 function getEmailMode(): "sandbox" | "live" {
-  const mode = process.env.EMAIL_MODE;
+  const mode = process.env.EMAIL_MODE?.trim().toLowerCase();
 
   if (mode !== "sandbox" && mode !== "live") {
     throw new Error(
@@ -87,14 +87,14 @@ function getEmailMode(): "sandbox" | "live" {
 }
 
 function getMailtrapConfiguration() {
-  if (process.env.EMAIL_MODE !== "sandbox") {
+  if (getEmailMode() !== "sandbox") {
     throw new Error(
       "Mailtrap Sandbox is available only when EMAIL_MODE=sandbox.",
     );
   }
 
-  const apiToken = process.env.MAILTRAP_API_TOKEN;
-  const inboxId = process.env.MAILTRAP_INBOX_ID;
+  const apiToken = process.env.MAILTRAP_API_TOKEN?.trim();
+  const inboxId = process.env.MAILTRAP_INBOX_ID?.trim();
 
   if (!apiToken || !inboxId || !/^\d+$/.test(inboxId)) {
     throw new Error(
@@ -106,14 +106,14 @@ function getMailtrapConfiguration() {
     apiToken,
     inboxId,
     fromEmail:
-      process.env.MAIL_FROM_EMAIL || "no-reply@example.com",
-    fromName: process.env.MAIL_FROM_NAME || "HRMS Platform",
+      process.env.MAIL_FROM_EMAIL?.trim() || "no-reply@example.com",
+    fromName: process.env.MAIL_FROM_NAME?.trim() || "HRMS Platform",
   };
 }
 
 function getGoogleAppsScriptConfiguration() {
-  const gatewayUrl = process.env.GOOGLE_APPS_SCRIPT_URL;
-  const sharedSecret = process.env.HRMS_EMAIL_SECRET;
+  const gatewayUrl = process.env.GOOGLE_APPS_SCRIPT_URL?.trim();
+  const sharedSecret = process.env.HRMS_EMAIL_SECRET?.trim();
 
   if (!gatewayUrl || !sharedSecret) {
     throw new Error(
@@ -417,7 +417,7 @@ export async function sendEmployeeInvitationEmail({
             </tr></table>
           </td></tr>
           <tr><td style="padding:30px 28px;background:#111a28;border:1px solid #29384b;border-radius:18px">
-            <div style="display:inline-block;padding:5px 9px;border:1px solid #3e83a6;border-radius:999px;color:#9bdcff;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Workforce invitation</div>
+            <div style="display:inline-block;padding:5px 9px;border:1px solid #3e83a6;border-radius:999px;color:#9bdcff;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">${safeWorkforceRole} invitation</div>
             <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">Welcome to ${safeOrganizationName}.</h1>
             <p style="margin:0 0 14px;font-size:15px;color:#c1ccda">Hello <strong style="color:#fff">${safeEmployeeName}</strong>, you have been invited to join your organization’s HRMS workspace.</p>
             <div style="margin:18px 0 22px;padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Your assigned role</div><div style="margin-top:4px;font-size:14px;font-weight:700;color:#eaf5ff">${safeWorkforceRole}</div></div>
