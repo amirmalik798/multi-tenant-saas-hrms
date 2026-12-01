@@ -22,6 +22,7 @@ import {
   sessionOptions,
   type SessionData,
 } from "../../../../lib/session";
+import { getOrganizationLicenseAccess } from "../../../../lib/licensing";
 
 const ROLE_DESTINATIONS = {
   SUPER_ADMIN: "/dashboard",
@@ -399,6 +400,55 @@ export async function POST(request: Request) {
             message:
               "Your organization is not active. Please contact your platform administrator.",
           },
+          {
+            status: 403,
+            headers: { "Cache-Control": "no-store" },
+          },
+        );
+      }
+    }
+
+    // Workforce access requires a currently active organization license.
+    // Organization Admins are intentionally excluded so they can still
+    // access the license and payment workflows when renewal is required.
+    if (loginKind === "EMPLOYEE") {
+      let license;
+
+      try {
+        license = await getOrganizationLicenseAccess(
+          user.organization_id as string,
+        );
+      } catch (licenseError) {
+        console.error(
+          "Workforce login license verification failed:",
+          licenseError,
+        );
+
+        return NextResponse.json(
+          {
+            message:
+              "We couldn't verify your organization's HRMS license. Please try again shortly. If the problem continues, contact your Organization Admin.",
+          },
+          {
+            status: 503,
+            headers: { "Cache-Control": "no-store" },
+          },
+        );
+      }
+
+      if (!license || !license.canAccess) {
+        const licenseMessage =
+          license?.status === "EXPIRED" ||
+          license?.restrictionReason === "EXPIRED"
+            ? "Your organization's HRMS license has expired. Please contact your Organization Admin to renew it. You cannot sign in until the license is renewed."
+            : license?.status === "NOT_ACTIVATED" ||
+                license?.restrictionReason === "NOT_ACTIVATED" ||
+                license?.restrictionReason === "LICENSE_RECORD_MISSING"
+              ? "Your organization's HRMS license has not been activated. Please contact your Organization Admin to activate it before signing in."
+              : "Your organization's HRMS license is not currently available. Please contact your Organization Admin for assistance.";
+
+        return NextResponse.json(
+          { message: licenseMessage },
           {
             status: 403,
             headers: { "Cache-Control": "no-store" },
