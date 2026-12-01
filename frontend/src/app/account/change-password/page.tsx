@@ -72,7 +72,7 @@ function ChangePasswordForm({ role }: { role: ChangePasswordRole }) {
   const mutedTextClass = isSuperAdmin ? "text-slate-300" : "text-[var(--muted)]";
   const labelClass = isSuperAdmin ? "text-slate-200" : "text-[var(--text-strong)]";
   const inputClass = isSuperAdmin
-    ? "min-h-[46px] !border-[#354b64] !bg-[#0c1421] !text-slate-100"
+    ? "min-h-[46px] super-admin-change-password-input"
     : "min-h-[46px]";
   const pageClass = isSuperAdmin
     ? "super-admin-theme-root min-h-screen bg-[#0b0f17] px-4 py-8 text-white sm:px-8"

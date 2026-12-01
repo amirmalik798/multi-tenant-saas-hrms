@@ -3606,3 +3606,40 @@ html[data-super-admin-theme] {
 html[data-super-admin-theme] body {
   font-family: var(--font-geist-sans);
 }
+
+/* Change-password fields follow the selected Super Admin theme. */
+html[data-super-admin-theme="light"] .super-admin-theme-root .super-admin-change-password-input {
+  color: var(--sa-ink);
+  background-color: #ffffff;
+  border-color: var(--sa-line-strong);
+  color-scheme: light;
+}
+html[data-super-admin-theme="light"] .super-admin-theme-root .super-admin-change-password-input:focus {
+  border-color: var(--sa-blue);
+  box-shadow: 0 0 0 3px rgb(23 105 170 / 14%);
+}
+html[data-super-admin-theme="light"] .super-admin-theme-root .super-admin-change-password-input + .password-input-toggle {
+  color: #64748b;
+}
+html[data-super-admin-theme="light"] .super-admin-theme-root .super-admin-change-password-input + .password-input-toggle:hover:not(:disabled) {
+  color: #17243a;
+  background: rgb(23 36 58 / 7%);
+}
+
+html[data-super-admin-theme="dark"] .super-admin-theme-root .super-admin-change-password-input {
+  color: #f5f8fc;
+  background-color: #0c1421;
+  border-color: #354b64;
+  color-scheme: dark;
+}
+html[data-super-admin-theme="dark"] .super-admin-theme-root .super-admin-change-password-input:focus {
+  border-color: #75c7ff;
+  box-shadow: 0 0 0 3px rgb(117 199 255 / 16%);
+}
+html[data-super-admin-theme="dark"] .super-admin-theme-root .super-admin-change-password-input + .password-input-toggle {
+  color: #9fb2ca;
+}
+html[data-super-admin-theme="dark"] .super-admin-theme-root .super-admin-change-password-input + .password-input-toggle:hover:not(:disabled) {
+  color: #f4f8ff;
+  background: rgb(148 163 184 / 12%);
+}
