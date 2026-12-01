@@ -783,6 +783,7 @@ export async function POST(
           tokenHash,
           actor.userId,
           expiresAt,
+          idempotencyKey: `employee-invitation:${invitationResult.rows[0].id}`,
         ],
       );
 
