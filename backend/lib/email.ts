@@ -338,9 +338,7 @@ export async function sendOrganizationAdminInvitationEmail({
   const expiryText = new Date(expiresAt).toUTCString();
 
   await sendConfiguredEmail({
-    // Apps Script accepts the stable category "Invitation"; role details
-    // remain in the subject and message body.
-    category: "Invitation",
+    category: "Organization Admin Invitation",
     to,
     subject: `Invitation to ${organizationName} - HRMS Platform`,
     text: [
@@ -395,9 +393,7 @@ export async function sendEmployeeInvitationEmail({
   const expiryText = new Date(expiresAt).toUTCString();
 
   await sendConfiguredEmail({
-    // Keep the gateway category stable across workforce roles. The exact
-    // role is already included in the subject and email content.
-    category: "Invitation",
+    category: displayRoleName + " Invitation",
     to,
     subject: `Invitation to join ${organizationName} as ${displayRoleName} - HRMS Platform`,
     text: [
