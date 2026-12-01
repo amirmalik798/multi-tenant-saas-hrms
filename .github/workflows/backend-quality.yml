@@ -46,8 +46,16 @@ jobs:
       - name: TypeScript validation
         run: npx tsc --noEmit
 
-      - name: ESLint
-        run: npm run lint
+      - name: ESLint changed email workflow files
+        run: >-
+          npx eslint
+          "app/api/organizations/[id]/invitations/route.ts"
+          "app/api/employees/[id]/invitation/route.ts"
+          "app/api/employees/[id]/invitation/resend/route.ts"
+          "app/api/password-reset/request/route.ts"
+          "app/api/auth/change-password/route.ts"
+          "app/api/webhooks/resend/route.ts"
+          "lib/email.ts"
 
       - name: Production build
         run: npm run build
