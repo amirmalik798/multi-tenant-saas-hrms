@@ -170,7 +170,7 @@ async function reconcileEarlyWebhookEvents(
              'email.failed',
              'email.delivery_delayed',
              'email.suppressed'
-           ) THEN COALESCE(event.detail, delivery.last_error)
+           ) THEN COALESCE(LEFT(event.detail, 500), delivery.last_error)
            ELSE delivery.last_error
          END,
          updated_at = NOW()
