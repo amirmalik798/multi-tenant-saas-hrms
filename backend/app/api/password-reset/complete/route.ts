@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { NextResponse } from "next/server";
 
 import { pool } from "../../../../lib/db";
+import { sendPasswordChangedNotificationEmail } from "../../../../lib/email";
 import {
   getNewPasswordValidationError,
   hashNewPassword,
@@ -243,7 +244,16 @@ export async function POST(request: Request) {
          prt.user_id,
          prt.status AS token_status,
          prt.expires_at,
-         u.status AS user_status
+         u.status AS user_status,
+         u.email AS user_email,
+         (SELECT r.name
+            FROM public.roles AS r
+           WHERE r.id = u.role_id
+           LIMIT 1) AS role_name,
+         (SELECT o.name
+            FROM public.organizations AS o
+           WHERE o.id = u.organization_id
+           LIMIT 1) AS organization_name
        FROM public.password_reset_tokens AS prt
        JOIN public.users AS u
          ON u.id = prt.user_id
@@ -306,15 +316,25 @@ export async function POST(request: Request) {
 
     const passwordHash = await hashNewPassword(password);
 
-    await client.query(
+    const passwordUpdate = await client.query(
       `UPDATE public.users
        SET password_hash = $1,
            password_changed_at = NOW(),
            session_version = session_version + 1,
            updated_at = NOW()
-       WHERE id = $2`,
+       WHERE id = $2
+       RETURNING email, password_changed_at`,
       [passwordHash, resetRecord.user_id],
     );
+
+    const updatedAccount = passwordUpdate.rows[0];
+
+    if (
+      passwordUpdate.rowCount !== 1 ||
+      typeof updatedAccount?.email !== "string"
+    ) {
+      throw new Error("Password reset did not update exactly one account.");
+    }
 
     // Consume the successfully used token.
     await client.query(
@@ -353,11 +373,42 @@ export async function POST(request: Request) {
     await client.query("COMMIT");
     transactionStarted = false;
 
+    // Release the database connection before calling the email provider.
+    client.release();
+    client = null;
+
+    let notificationEmailSent = false;
+
+    try {
+      await sendPasswordChangedNotificationEmail({
+        to: updatedAccount.email,
+        changedAt: updatedAccount.password_changed_at,
+        roleName:
+          typeof resetRecord.role_name === "string"
+            ? resetRecord.role_name
+            : undefined,
+        organizationName:
+          typeof resetRecord.organization_name === "string"
+            ? resetRecord.organization_name
+            : null,
+        changeType: "PASSWORD_RESET",
+      });
+      notificationEmailSent = true;
+    } catch (emailError) {
+      // The password reset is already committed. Never misreport or roll it back.
+      console.error(
+        "Password-reset completion notification delivery failed:",
+        emailError instanceof Error ? emailError.message : "Unknown email error",
+      );
+    }
+
     return NextResponse.json(
       {
         status: "ok",
-        message:
-          "Your password has been reset. Please sign in with your new password.",
+        message: notificationEmailSent
+          ? "Your password has been reset and a security confirmation email has been sent. Please sign in with your new password."
+          : "Your password has been reset, but the security confirmation email could not be sent. Please sign in with your new password and contact your administrator if needed.",
+        notificationEmailSent,
       },
       {
         headers: {

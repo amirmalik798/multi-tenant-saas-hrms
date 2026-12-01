@@ -27,6 +27,8 @@ type ResetEmailPayload = {
   resetUrl: string;
   expiresAt: Date;
   tokenHash: string;
+  roleName?: string;
+  organizationName?: string | null;
 };
 
 function isObject(value: unknown): value is JsonObject {
@@ -219,15 +221,23 @@ export async function POST(request: Request) {
 
       const userResult = await client.query(
         `SELECT
-           id,
-           email,
-           password_hash,
-           status
-         FROM public.users
-         WHERE LOWER(email) = $1
-         ORDER BY id
+           u.id,
+           u.email,
+           u.password_hash,
+           u.status,
+           (SELECT r.name
+              FROM public.roles AS r
+             WHERE r.id = u.role_id
+             LIMIT 1) AS role_name,
+           (SELECT o.name
+              FROM public.organizations AS o
+             WHERE o.id = u.organization_id
+             LIMIT 1) AS organization_name
+         FROM public.users AS u
+         WHERE LOWER(u.email) = $1
+         ORDER BY u.id
          LIMIT 1
-         FOR UPDATE`,
+         FOR UPDATE OF u`,
         [email],
       );
 
@@ -327,6 +337,11 @@ export async function POST(request: Request) {
         resetUrl: resetUrl.toString(),
         expiresAt,
         tokenHash,
+        roleName: typeof user.role_name === "string" ? user.role_name : undefined,
+        organizationName:
+          typeof user.organization_name === "string"
+            ? user.organization_name
+            : null,
       };
     } catch (error) {
       try {
@@ -348,6 +363,8 @@ export async function POST(request: Request) {
           to: emailPayload.email,
           resetUrl: emailPayload.resetUrl,
           expiresAt: emailPayload.expiresAt,
+          roleName: emailPayload.roleName,
+          organizationName: emailPayload.organizationName,
         });
       } catch {
         // Revoke the token if the email could not be sent.

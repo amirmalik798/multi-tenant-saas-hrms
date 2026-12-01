@@ -502,21 +502,31 @@ export async function POST(request: Request) {
     }
 
     // A notification failure must not undo a completed password change.
+    let notificationEmailSent = false;
     try {
       await sendPasswordChangedNotificationEmail({
         to: updatedUser.email,
         changedAt: updatedUser.password_changed_at,
+        roleName: identity.roleName,
+        changeType: "PASSWORD_CHANGED",
       });
+      notificationEmailSent = true;
     } catch {
       console.error(
         "Password-change security notification delivery failed.",
       );
     }
 
-    return NextResponse.json({
-      status: "ok",
-      message: "Password changed successfully. Please sign in again.",
-    });
+    return NextResponse.json(
+      {
+        status: "ok",
+        message: notificationEmailSent
+          ? "Password changed successfully and a security notification email has been sent. Please sign in again."
+          : "Password changed successfully, but the security notification email could not be sent. Please sign in again and contact your administrator if needed.",
+        notificationEmailSent,
+      },
+      { headers: { "Cache-Control": "no-store" } },
+    );
   } catch {
     if (transactionStarted) {
       try {
