@@ -506,6 +506,7 @@ export async function POST(request: Request) {
       await sendPasswordChangedNotificationEmail({
         to: updatedUser.email,
         changedAt: updatedUser.password_changed_at,
+        idempotencyKey: `password-changed:${identity.id}:${new Date(updatedUser.password_changed_at).toISOString()}`,
       });
     } catch {
       console.error(
