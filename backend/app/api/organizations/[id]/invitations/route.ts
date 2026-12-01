@@ -732,6 +732,7 @@ export async function POST(
         organizationName: organization.name,
         invitationUrl: invitationUrl.toString(),
         expiresAt: new Date(invitation.expires_at),
+        idempotencyKey: `organization-admin-invitation:${invitation.id}`,
       });
     } catch (emailError) {
       console.error(
