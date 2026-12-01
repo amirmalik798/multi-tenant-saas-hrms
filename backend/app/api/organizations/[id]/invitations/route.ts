@@ -221,8 +221,7 @@ export async function GET(
  * POST /api/organizations/[id]/invitations
  *
  * Only Platform Super Admins can create Organization Admin invitations.
- * Email delivery uses the provider selected by EMAIL_MODE in the shared
- * email service.
+ * Email delivery uses the shared Resend transactional email service.
  */
 export async function POST(
   request: Request,
@@ -327,78 +326,28 @@ export async function POST(
     }
 
     /*
-     * Validate the provider selected for this environment.
-     *
-     * sandbox: Mailtrap Sandbox
-     * live: Google Apps Script
-     *
-     * The actual email is sent through the shared email service below.
+     * Validate Resend configuration before creating an invitation. The shared
+     * email adapter performs the same checks immediately before sending.
      */
-    const emailMode =
-      process.env.EMAIL_MODE?.trim().toLowerCase();
-
-    const mailtrapApiToken =
-      process.env.MAILTRAP_API_TOKEN?.trim();
-
-    const mailtrapInboxId =
-      process.env.MAILTRAP_INBOX_ID?.trim();
-
-    const googleAppsScriptUrl =
-      process.env.GOOGLE_APPS_SCRIPT_URL?.trim();
-
-    const hrmsEmailSecret =
-      process.env.HRMS_EMAIL_SECRET?.trim();
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    const mailFromEmail = process.env.MAIL_FROM_EMAIL?.trim();
 
     if (
-      emailMode !== "sandbox" &&
-      emailMode !== "live"
+      !resendApiKey ||
+      !mailFromEmail ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mailFromEmail)
     ) {
       return jsonResponse(
         {
           status: "error",
           message:
-            'Email delivery mode is invalid. Set EMAIL_MODE to "sandbox" or "live" and configure the corresponding provider in the backend environment.',
+            "Resend email delivery is not configured. Set RESEND_API_KEY and a valid MAIL_FROM_EMAIL on a verified Resend sending domain.",
         },
         503,
       );
     }
 
-    if (
-      emailMode === "sandbox" &&
-      (
-        !mailtrapApiToken ||
-        !mailtrapInboxId ||
-        !/^\d+$/.test(mailtrapInboxId)
-      )
-    ) {
-      return jsonResponse(
-        {
-          status: "error",
-          message:
-            "Mailtrap Sandbox is not configured. Check EMAIL_MODE, MAILTRAP_API_TOKEN, and MAILTRAP_INBOX_ID in the backend environment.",
-        },
-        503,
-      );
-    }
-
-    if (
-      emailMode === "live" &&
-      (!googleAppsScriptUrl || !hrmsEmailSecret)
-    ) {
-      return jsonResponse(
-        {
-          status: "error",
-          message:
-            "Google Apps Script email delivery is not configured. Check EMAIL_MODE, GOOGLE_APPS_SCRIPT_URL, and HRMS_EMAIL_SECRET in the backend environment.",
-        },
-        503,
-      );
-    }
-
-    const emailProvider =
-      emailMode === "live"
-        ? "google_apps_script"
-        : "mailtrap_sandbox";
+    const emailProvider = "resend";
 
     const frontendUrlValue =
       process.env.FRONTEND_URL?.trim() ||
@@ -766,7 +715,6 @@ export async function POST(
       metadata: {
         organizationName: organization.name,
         organizationStatus: organization.status,
-        emailMode,
         emailProvider,
       },
     });
@@ -829,7 +777,7 @@ export async function POST(
               },
               metadata: {
                 organizationName: organization.name,
-                deliveryMode: emailMode,
+                deliveryProvider: emailProvider,
                 emailProvider,
               },
             });
@@ -872,7 +820,6 @@ export async function POST(
         status: "ok",
         message: "Invitation email sent successfully",
         emailSent: true,
-        emailMode,
         emailProvider,
         invitation: {
           id: invitation.id,
