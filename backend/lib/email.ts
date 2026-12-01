@@ -47,257 +47,81 @@ function escapeHtml(value: string): string {
   });
 }
 
-function getEmailMode(): "sandbox" | "live" {
-  const mode = process.env.EMAIL_MODE;
+function getResendConfiguration() {
+  const apiKey = process.env.RESEND_API_KEY;
+  const fromEmail = process.env.MAIL_FROM_EMAIL;
+  const fromName = process.env.MAIL_FROM_NAME || "HRMS Platform";
 
-  if (mode !== "sandbox" && mode !== "live") {
-    throw new Error(
-      "EMAIL_MODE must be either sandbox or live.",
-    );
+  if (!apiKey) {
+    throw new Error("RESEND_API_KEY is not configured.");
   }
 
-  return mode;
+  if (!fromEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)) {
+    throw new Error("MAIL_FROM_EMAIL must be a valid address on a verified Resend sending domain.");
+  }
+
+  return { apiKey, fromEmail, fromName };
 }
 
-function getMailtrapConfiguration() {
-  if (process.env.EMAIL_MODE !== "sandbox") {
-    throw new Error(
-      "Mailtrap Sandbox is available only when EMAIL_MODE=sandbox.",
-    );
-  }
-
-  const apiToken = process.env.MAILTRAP_API_TOKEN;
-  const inboxId = process.env.MAILTRAP_INBOX_ID;
-
-  if (!apiToken || !inboxId || !/^\d+$/.test(inboxId)) {
-    throw new Error(
-      "Mailtrap API token or Inbox ID is not configured.",
-    );
-  }
-
-  return {
-    apiToken,
-    inboxId,
-    fromEmail:
-      process.env.MAIL_FROM_EMAIL || "no-reply@example.com",
-    fromName: process.env.MAIL_FROM_NAME || "HRMS Platform",
-  };
-}
-
-function getGoogleAppsScriptConfiguration() {
-  const gatewayUrl = process.env.GOOGLE_APPS_SCRIPT_URL;
-  const sharedSecret = process.env.HRMS_EMAIL_SECRET;
-
-  if (!gatewayUrl || !sharedSecret) {
-    throw new Error(
-      "Google Apps Script email gateway URL or shared secret is missing.",
-    );
-  }
-
-  let parsedUrl: URL;
-
-  try {
-    parsedUrl = new URL(gatewayUrl);
-  } catch {
-    throw new Error(
-      "GOOGLE_APPS_SCRIPT_URL is not a valid URL.",
-    );
-  }
-
-  if (
-    parsedUrl.protocol !== "https:" ||
-    parsedUrl.hostname !== "script.google.com" ||
-    !parsedUrl.pathname.startsWith("/macros/s/") ||
-    !parsedUrl.pathname.endsWith("/exec") ||
-    parsedUrl.search ||
-    parsedUrl.hash ||
-    parsedUrl.username ||
-    parsedUrl.password
-  ) {
-    throw new Error(
-      "GOOGLE_APPS_SCRIPT_URL must be the deployed HTTPS Apps Script /exec URL.",
-    );
-  }
-
-  return {
-    gatewayUrl: parsedUrl.toString(),
-    sharedSecret,
-  };
-}
-
-async function sendSandboxEmail({
-  category,
-  to,
-  subject,
-  text,
-  html,
-}: EmailRequest): Promise<void> {
-  const {
-    apiToken,
-    inboxId,
-    fromEmail,
-    fromName,
-  } = getMailtrapConfiguration();
+async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
+  const { apiKey, fromEmail, fromName } = getResendConfiguration();
 
   let response: Response;
 
   try {
-    response = await fetch(
-      `https://sandbox.api.mailtrap.io/api/send/${inboxId}`,
-      {
-        method: "POST",
-        headers: {
-          "Api-Token": apiToken,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: {
-            email: fromEmail,
-            name: fromName,
-          },
-          to: [{ email: to }],
-          subject,
-          text,
-          html,
-          category,
-        }),
-        signal: AbortSignal.timeout(30000),
-      },
-    );
-  } catch (error) {
-    console.error(
-      `Mailtrap Sandbox request failed for ${category}:`,
-      error instanceof Error ? error.name : "Unknown error",
-    );
-
-    throw new Error(
-      "Could not reach the Mailtrap Sandbox email service.",
-    );
-  }
-
-  if (!response.ok) {
-    console.error(
-      `Mailtrap Sandbox rejected ${category}: HTTP ${response.status}.`,
-    );
-
-    throw new Error(
-      `Mailtrap Sandbox rejected the email (HTTP ${response.status}).`,
-    );
-  }
-}
-
-async function sendGoogleAppsScriptEmail({
-  category,
-  to,
-  subject,
-  text,
-  html,
-}: EmailRequest): Promise<void> {
-  const {
-    gatewayUrl,
-    sharedSecret,
-  } = getGoogleAppsScriptConfiguration();
-
-  let response: Response;
-
-  try {
-    response = await fetch(gatewayUrl, {
+    response = await fetch("https://api.resend.com/emails", {
       method: "POST",
-      redirect: "follow",
       headers: {
+        Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        token: sharedSecret,
-        category,
-        to,
-        subject,
-        text,
-        html,
+        from: `${fromName} <${fromEmail}>`,
+        to: [email.to],
+        subject: email.subject,
+        text: email.text,
+        html: email.html,
+        tags: [
+          {
+            name: "category",
+            value: email.category.toLowerCase().replace(/[^a-z0-9_-]/g, "-").slice(0, 256),
+          },
+        ],
       }),
       signal: AbortSignal.timeout(30000),
     });
   } catch (error) {
     console.error(
-      `Google Apps Script request failed for ${category}:`,
+      `Resend request failed for ${email.category}:`,
       error instanceof Error ? error.name : "Unknown error",
     );
-
-    throw new Error(
-      "Could not reach the Google Apps Script email gateway.",
-    );
+    throw new Error("Could not reach the Resend email service.");
   }
 
   if (!response.ok) {
+    const responseText = await response.text().catch(() => "");
     console.error(
-      `Google Apps Script returned HTTP ${response.status} for ${category}.`,
+      `Resend rejected ${email.category}: HTTP ${response.status}.`,
+      responseText.slice(0, 500),
     );
-
-    throw new Error(
-      `Google Apps Script email gateway returned HTTP ${response.status}.`,
-    );
+    throw new Error(`Resend rejected the email (HTTP ${response.status}).`);
   }
 
-  let result: {
-    ok?: unknown;
-    error?: unknown;
-  };
-
+  let result: unknown;
   try {
-    const responseText = await response.text();
-    const parsed: unknown = JSON.parse(responseText);
-
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      Array.isArray(parsed)
-    ) {
-      throw new Error("Invalid response structure.");
-    }
-
-    result = parsed as {
-      ok?: unknown;
-      error?: unknown;
-    };
+    result = await response.json();
   } catch {
-    console.error(
-      "Google Apps Script returned an unexpected response format.",
-    );
-
-    throw new Error(
-      "The email gateway did not return valid JSON. Check its deployment access and /exec URL.",
-    );
+    throw new Error("Resend returned an invalid response.");
   }
 
-  // Apps Script may return HTTP 200 even when its JSON body
-  // reports an application-level failure. Check the body as well.
-  if (result.ok !== true) {
-    const gatewayError =
-      typeof result.error === "string"
-        ? result.error.slice(0, 120)
-        : "Unknown gateway error";
-
-    console.error(
-      `Google Apps Script could not send ${category}: ${gatewayError}.`,
-    );
-
-    throw new Error(
-      `Google Apps Script email delivery failed: ${gatewayError}.`,
-    );
+  if (
+    typeof result !== "object" ||
+    result === null ||
+    !("id" in result) ||
+    typeof (result as { id?: unknown }).id !== "string"
+  ) {
+    throw new Error("Resend did not return an email message ID.");
   }
-}
-
-async function sendConfiguredEmail(
-  email: EmailRequest,
-): Promise<void> {
-  const mode = getEmailMode();
-
-  if (mode === "sandbox") {
-    await sendSandboxEmail(email);
-    return;
-  }
-
-  await sendGoogleAppsScriptEmail(email);
 }
 
 export async function sendOrganizationAdminInvitationEmail({
