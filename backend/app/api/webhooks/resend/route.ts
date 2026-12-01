@@ -3,8 +3,6 @@ import { NextResponse } from "next/server";
 
 import { pool } from "../../../../lib/db";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
 
 const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
 const MAX_CLOCK_SKEW_SECONDS = 5 * 60;
