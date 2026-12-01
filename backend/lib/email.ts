@@ -114,6 +114,80 @@ async function updateDeliveryFailure(
   );
 }
 
+async function reconcileEarlyWebhookEvents(
+  client: PoolClient,
+  deliveryId: string,
+  providerMessageId: string,
+): Promise<void> {
+  // A webhook can arrive before the send request has persisted its provider
+  // message ID. The event is durably recorded first; reconcile it immediately
+  // after the message ID becomes available.
+  await client.query(
+    `UPDATE public.email_deliveries AS delivery
+     SET status = CASE event.event_type
+           WHEN 'email.complained' THEN 'COMPLAINED'
+           WHEN 'email.bounced' THEN
+             CASE WHEN delivery.status = 'COMPLAINED'
+               THEN delivery.status ELSE 'BOUNCED' END
+           WHEN 'email.delivered' THEN
+             CASE WHEN delivery.status IN ('BOUNCED', 'COMPLAINED', 'SUPPRESSED')
+               THEN delivery.status ELSE 'DELIVERED' END
+           WHEN 'email.delivery_delayed' THEN
+             CASE WHEN delivery.status IN ('PENDING', 'SENDING', 'SENT', 'DELIVERY_DELAYED')
+               THEN 'DELIVERY_DELAYED' ELSE delivery.status END
+           WHEN 'email.failed' THEN
+             CASE WHEN delivery.status IN ('DELIVERED', 'BOUNCED', 'COMPLAINED', 'SUPPRESSED')
+               THEN delivery.status ELSE 'FAILED' END
+           WHEN 'email.suppressed' THEN
+             CASE WHEN delivery.status IN ('DELIVERED', 'BOUNCED', 'COMPLAINED')
+               THEN delivery.status ELSE 'SUPPRESSED' END
+           WHEN 'email.sent' THEN
+             CASE WHEN delivery.status IN ('PENDING', 'SENDING')
+               THEN 'SENT' ELSE delivery.status END
+           ELSE delivery.status
+         END,
+         sent_at = CASE
+           WHEN event.event_type = 'email.sent' THEN COALESCE(delivery.sent_at, event.occurred_at)
+           ELSE delivery.sent_at
+         END,
+         delivered_at = CASE
+           WHEN event.event_type = 'email.delivered' THEN COALESCE(delivery.delivered_at, event.occurred_at)
+           ELSE delivery.delivered_at
+         END,
+         bounced_at = CASE
+           WHEN event.event_type = 'email.bounced' THEN COALESCE(delivery.bounced_at, event.occurred_at)
+           ELSE delivery.bounced_at
+         END,
+         complained_at = CASE
+           WHEN event.event_type = 'email.complained' THEN COALESCE(delivery.complained_at, event.occurred_at)
+           ELSE delivery.complained_at
+         END,
+         last_event_at = event.occurred_at,
+         last_error = CASE
+           WHEN event.event_type IN ('email.sent', 'email.delivered') THEN NULL
+           WHEN event.event_type IN (
+             'email.bounced',
+             'email.failed',
+             'email.delivery_delayed',
+             'email.suppressed'
+           ) THEN COALESCE(event.detail, delivery.last_error)
+           ELSE delivery.last_error
+         END,
+         updated_at = NOW()
+     FROM (
+       SELECT event_type, detail, occurred_at
+       FROM public.email_webhook_events
+       WHERE provider_message_id = $2
+         AND event_type LIKE 'email.%'
+       ORDER BY occurred_at DESC, received_at DESC
+       LIMIT 1
+     ) AS event
+     WHERE delivery.id = $1
+       AND (delivery.last_event_at IS NULL OR delivery.last_event_at <= event.occurred_at)`,
+    [deliveryId, providerMessageId],
+  );
+}
+
 async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
   const { apiKey, fromEmail, fromName } = getResendConfiguration();
   const providerIdempotencyKey = getProviderIdempotencyKey(
@@ -301,11 +375,17 @@ async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
               `UPDATE public.email_deliveries
                SET status = 'SENT',
                    provider_message_id = $2,
-                   sent_at = NOW(),
+                   sent_at = COALESCE(sent_at, NOW()),
                    last_error = NULL,
                    updated_at = NOW()
                WHERE id = $1`,
               [deliveryId, providerMessageId],
+            );
+
+            await reconcileEarlyWebhookEvents(
+              client,
+              deliveryId,
+              providerMessageId,
             );
 
             return;
