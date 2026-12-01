@@ -179,11 +179,12 @@ export function WorkspaceGate({ role, children }: { role: WorkspaceRole; childre
 
   useEffect(() => {
     if (!user) return;
-    if (role === "ORGANIZATION_ADMIN" && licenseDenied && pathname !== "/org/license") {
+    const isAccountSecurityPage = pathname === "/account/change-password";
+    if (role === "ORGANIZATION_ADMIN" && licenseDenied && pathname !== "/org/license" && !isAccountSecurityPage) {
       router.replace("/org/license");
       return;
     }
-    if (role === "ORGANIZATION_ADMIN" && !setupCompleted && !licenseDenied && pathname !== "/org/settings") {
+    if (role === "ORGANIZATION_ADMIN" && !setupCompleted && !licenseDenied && pathname !== "/org/settings" && !isAccountSecurityPage) {
       router.replace("/org/settings?setup=required");
     }
   }, [role, user, setupCompleted, licenseDenied, pathname, router]);
@@ -197,7 +198,7 @@ export function WorkspaceGate({ role, children }: { role: WorkspaceRole; childre
     </main>;
   }
   if (!context) return <Loading message="Opening your workspace…" />;
-  if (licenseCheckError && !(role === "ORGANIZATION_ADMIN" && pathname === "/org/license")) return <main className="error-state" style={{ minHeight: "100vh", display: "grid", alignContent: "center", justifyContent: "center" }}><div className="state-icon"><ShieldCheck size={20} /></div><h3>License status could not be verified</h3><p>{licenseCheckError}. Workspace access remains unavailable until the license status can be checked.</p></main>;
+  if (licenseCheckError && !(role === "ORGANIZATION_ADMIN" && (pathname === "/org/license" || pathname === "/account/change-password"))) return <main className="error-state" style={{ minHeight: "100vh", display: "grid", alignContent: "center", justifyContent: "center" }}><div className="state-icon"><ShieldCheck size={20} /></div><h3>License status could not be verified</h3><p>{licenseCheckError}. Workspace access remains unavailable until the license status can be checked.</p></main>;
   if (licenseDenied && role !== "ORGANIZATION_ADMIN") {
     return <main className="error-state" style={{ minHeight: "100vh", display: "grid", alignContent: "center", justifyContent: "center" }}>
       <div className="state-icon"><ShieldCheck size={20} /></div><h3>Workspace access is restricted</h3><p>Your organization’s HRMS license is not currently active. Contact your Organization Admin for assistance.</p>

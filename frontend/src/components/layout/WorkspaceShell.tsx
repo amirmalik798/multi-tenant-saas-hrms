@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Activity, Bell, Building2, Check, ChevronDown, ChevronsLeft, ChevronsRight, LogOut, Menu, Moon, Search, Settings2, ShieldCheck, Sun, X } from "lucide-react";
+import { Activity, Bell, Building2, Check, ChevronDown, ChevronsLeft, ChevronsRight, KeyRound, LogOut, Menu, Moon, Search, Settings2, ShieldCheck, Sun, X } from "lucide-react";
 import { useWorkspace } from "@/components/layout/WorkspaceGate";
 import { workspaceNavigation, roleLabels, type NavItem } from "@/lib/workspace-config";
 import { apiRequest, pickArray, stringValue } from "@/lib/api-client";
@@ -168,6 +168,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
               </button>
               {menuOpen ? <div className="panel" style={{ position: "absolute", top: 45, right: 0, zIndex: 50, width: 205, padding: 6, boxShadow: "var(--shadow)" }}>
                 <Link className="command-result" href={profileHref(user.role)} onClick={() => setMenuOpen(false)}><Settings2 size={15} /> Profile & preferences</Link>
+                <Link className="command-result" href="/account/change-password" onClick={() => setMenuOpen(false)}><KeyRound size={15} /> Change password</Link>
                 <button className="command-result" style={{ width: "100%", border: 0, background: "transparent", textAlign: "left" }} onClick={() => void logout()} disabled={logoutBusy}><LogOut size={15} /> {logoutBusy ? "Signing out…" : "Sign out"}</button>
               </div> : null}
             </div>

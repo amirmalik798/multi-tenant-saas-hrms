@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { KeyRound } from "lucide-react";
 import Link from "next/link";
 import { CommandPalette, CommandPaletteTrigger, buildSuperAdminCommandItems, type CommandPaletteItem } from "../components/super-admin/CommandPalette";
 import WorkspaceClock from "../components/WorkspaceClock";
@@ -975,6 +976,16 @@ export default function DashboardPage() {
                   <p className="text-sm font-semibold leading-5 text-[#f8fafc]">Super Admin</p>
                 </div>
               </div>
+              <Link
+                href="/account/change-password"
+                aria-label="Change password"
+                title="Change password"
+                className="ml-1 inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#182232]/90 px-3 py-2 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.05] sm:text-sm"
+              >
+                <KeyRound size={15} aria-hidden="true" />
+                <span className="hidden sm:inline">Change password</span>
+                <span className="sm:hidden">Password</span>
+              </Link>
               <button
                 type="button"
                 onClick={() => void handleLogout()}
