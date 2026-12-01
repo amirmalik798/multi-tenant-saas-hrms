@@ -18,11 +18,16 @@ type PasswordResetEmail = {
   to: string;
   resetUrl: string;
   expiresAt: string | Date;
+  roleName?: string;
+  organizationName?: string | null;
 };
 
 type PasswordChangedNotificationEmail = {
   to: string;
   changedAt: string | Date;
+  roleName?: string;
+  organizationName?: string | null;
+  changeType?: "PASSWORD_CHANGED" | "PASSWORD_RESET";
 };
 
 type EmailRequest = {
@@ -45,6 +50,28 @@ function escapeHtml(value: string): string {
 
     return entities[character];
   });
+}
+
+const ACCOUNT_ROLE_LABELS: Readonly<Record<string, string>> = {
+  SUPER_ADMIN: "Super Admin",
+  ORGANIZATION_ADMIN: "Organization Admin",
+  HR_MANAGER: "HR Manager",
+  DEPARTMENT_MANAGER: "Department Manager",
+  EMPLOYEE: "Employee",
+};
+
+const WORKFORCE_ROLE_LABELS: Readonly<Record<string, string>> = {
+  HR_MANAGER: "HR Manager",
+  DEPARTMENT_MANAGER: "Department Manager",
+  EMPLOYEE: "Employee",
+};
+
+function accountRoleLabel(roleName?: string): string | null {
+  return roleName ? ACCOUNT_ROLE_LABELS[roleName] ?? null : null;
+}
+
+function workforceRoleLabel(roleName: string): string {
+  return WORKFORCE_ROLE_LABELS[roleName] ?? "Workforce Member";
 }
 
 function getEmailMode(): "sandbox" | "live" {
@@ -357,7 +384,7 @@ export async function sendEmployeeInvitationEmail({
   expiresAt,
 }: EmployeeInvitationEmail): Promise<void> {
   const greetingName = employeeName.trim() || "there";
-  const displayRoleName = workforceRole.replace(/_/g, " ");
+  const displayRoleName = workforceRoleLabel(workforceRole);
 
   const safeEmployeeName = escapeHtml(greetingName);
   const safeOrganizationName = escapeHtml(organizationName);
@@ -366,9 +393,9 @@ export async function sendEmployeeInvitationEmail({
   const expiryText = new Date(expiresAt).toUTCString();
 
   await sendConfiguredEmail({
-    category: "Employee Invitation",
+    category: displayRoleName + " Invitation",
     to,
-    subject: `Invitation to join ${organizationName} - HRMS Platform`,
+    subject: `Invitation to join ${organizationName} as ${displayRoleName} - HRMS Platform`,
     text: [
       `Hello ${greetingName},`,
       "",
@@ -394,7 +421,7 @@ export async function sendEmployeeInvitationEmail({
             <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">Welcome to ${safeOrganizationName}.</h1>
             <p style="margin:0 0 14px;font-size:15px;color:#c1ccda">Hello <strong style="color:#fff">${safeEmployeeName}</strong>, you have been invited to join your organization’s HRMS workspace.</p>
             <div style="margin:18px 0 22px;padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Your assigned role</div><div style="margin-top:4px;font-size:14px;font-weight:700;color:#eaf5ff">${safeWorkforceRole}</div></div>
-            <p style="margin:0 0 24px;font-size:14px;color:#9aa9bb">Set up your account to securely accept the invitation and continue to your employee workspace.</p>
+            <p style="margin:0 0 24px;font-size:14px;color:#9aa9bb">Accept this invitation and set up your account to access your ${safeWorkforceRole} workspace.</p>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr><td align="center" bgcolor="#75c7ff" style="border-radius:10px"><a href="${safeInvitationUrl}" style="display:inline-block;padding:13px 22px;border:1px solid #75c7ff;border-radius:10px;color:#07111d;text-decoration:none;font-size:14px;font-weight:800">Accept invitation&nbsp; →</a></td></tr></table>
             <div style="padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Invitation expires</div><div style="margin-top:4px;font-size:13px;color:#d4deeb">${escapeHtml(expiryText)}</div></div>
             <p style="margin:20px 0 0;font-size:12px;color:#7f90a6">If you were not expecting this invitation, you can safely ignore this email. For security, do not forward your invitation link.</p>
@@ -410,16 +437,25 @@ export async function sendPasswordResetEmail({
   to,
   resetUrl,
   expiresAt,
+  roleName,
+  organizationName,
 }: PasswordResetEmail): Promise<void> {
   const safeResetUrl = escapeHtml(resetUrl);
   const expiryText = new Date(expiresAt).toUTCString();
+  const roleLabel = accountRoleLabel(roleName);
+  const accountDescription = roleLabel
+    ? "Account type: " + roleLabel + (organizationName ? " · Organization: " + organizationName : "")
+    : "Account type: HRMS Platform";
+  const safeAccountDescription = escapeHtml(accountDescription);
 
   await sendConfiguredEmail({
-    category: "Password Reset",
+    category: roleLabel ? "Password Reset - " + roleLabel : "Password Reset",
     to,
-    subject: "Reset your password - HRMS Platform",
+    subject: "Reset your" + (roleLabel ? " " + roleLabel : "") + " password - HRMS Platform",
     text: [
       "We received a request to reset the password for your HRMS Platform account.",
+      "",
+      accountDescription,
       "",
       `Reset your password using this link: ${resetUrl}`,
       "",
@@ -440,6 +476,7 @@ export async function sendPasswordResetEmail({
             <div style="display:inline-block;padding:5px 9px;border:1px solid #3e83a6;border-radius:999px;color:#9bdcff;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Account security</div>
             <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">Reset your password.</h1>
             <p style="margin:0 0 14px;font-size:15px;color:#c1ccda">We received a request to reset the password for your HRMS Platform account.</p>
+            <div style="margin:16px 0 20px;padding:12px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d;color:#d4deeb;font-size:12px">${safeAccountDescription}</div>
             <p style="margin:0 0 24px;font-size:14px;color:#9aa9bb">Use the secure button below to choose a new password. If you did not request this, you can safely ignore this email.</p>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr><td align="center" bgcolor="#75c7ff" style="border-radius:10px"><a href="${safeResetUrl}" style="display:inline-block;padding:13px 22px;border:1px solid #75c7ff;border-radius:10px;color:#07111d;text-decoration:none;font-size:14px;font-weight:800">Reset password&nbsp; →</a></td></tr></table>
             <div style="padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Reset link expires</div><div style="margin-top:4px;font-size:13px;color:#d4deeb">${escapeHtml(expiryText)}</div></div>
@@ -455,21 +492,38 @@ export async function sendPasswordResetEmail({
 export async function sendPasswordChangedNotificationEmail({
   to,
   changedAt,
+  roleName,
+  organizationName,
+  changeType = "PASSWORD_CHANGED",
 }: PasswordChangedNotificationEmail): Promise<void> {
   const changedAtText = new Date(changedAt).toUTCString();
+  const roleLabel = accountRoleLabel(roleName);
+  const actionText = changeType === "PASSWORD_RESET" ? "reset" : "changed";
+  const accountDescription = roleLabel
+    ? "Account type: " + roleLabel + (organizationName ? " · Organization: " + organizationName : "")
+    : "Account type: HRMS Platform";
+  const safeAccountDescription = escapeHtml(accountDescription);
+  const contactInstruction = roleName === "SUPER_ADMIN"
+    ? "If you did not make this change, contact your platform administrator or HRMS support immediately."
+    : roleName === "ORGANIZATION_ADMIN"
+      ? "If you did not make this change, contact your platform administrator immediately."
+      : "If you did not make this change, contact your Organization Admin immediately.";
+  const safeContactInstruction = escapeHtml(contactInstruction);
 
   await sendConfiguredEmail({
-    category: "Password Changed Security Notification",
+    category: changeType === "PASSWORD_RESET" ? "Password Reset Completed Security Notification" : "Password Changed Security Notification",
     to,
-    subject: "Your HRMS Platform password was changed",
+    subject: "Your" + (roleLabel ? " " + roleLabel : "") + " HRMS Platform password was " + actionText,
     text: [
-      "The password for your HRMS Platform account was changed successfully.",
+      "The password for your HRMS Platform account was " + actionText + " successfully.",
+      "",
+      accountDescription,
       "",
       `Date and time: ${changedAtText}`,
       "",
       "If you made this change, no further action is required.",
       "",
-      "If you did not change your password, contact your platform or organization administrator immediately.",
+      contactInstruction,
       "",
       "For your security, this notification does not contain your password.",
     ].join("\n"),
@@ -484,11 +538,12 @@ export async function sendPasswordChangedNotificationEmail({
           </td></tr>
           <tr><td style="padding:30px 28px;background:#111a28;border:1px solid #29384b;border-radius:18px">
             <div style="display:inline-block;padding:5px 9px;border:1px solid #3e83a6;border-radius:999px;color:#9bdcff;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Security notification</div>
-            <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">Your password was changed.</h1>
-            <p style="margin:0 0 18px;font-size:15px;color:#c1ccda">The password for your HRMS Platform account was changed successfully.</p>
+            <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">Your password was ${actionText}.</h1>
+            <p style="margin:0 0 18px;font-size:15px;color:#c1ccda">The password for your HRMS Platform account was ${actionText} successfully.</p>
+            <div style="margin:0 0 18px;padding:12px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d;color:#d4deeb;font-size:12px">${safeAccountDescription}</div>
             <div style="padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Change recorded</div><div style="margin-top:4px;font-size:13px;color:#d4deeb">${escapeHtml(changedAtText)}</div></div>
             <p style="margin:20px 0 16px;font-size:14px;color:#9aa9bb">If you made this change, no further action is required.</p>
-            <div style="padding:15px;border:1px solid #7d493d;border-radius:12px;background:#211719"><div style="font-size:12px;font-weight:800;color:#ffb8a8">Didn’t change your password?</div><p style="margin:6px 0 0;font-size:13px;color:#e6c1b9">Contact your platform or organization administrator immediately to secure your account.</p></div>
+            <div style="padding:15px;border:1px solid #7d493d;border-radius:12px;background:#211719"><div style="font-size:12px;font-weight:800;color:#ffb8a8">Didn’t change your password?</div><p style="margin:6px 0 0;font-size:13px;color:#e6c1b9">${safeContactInstruction}</p></div>
             <p style="margin:20px 0 0;font-size:12px;color:#7f90a6">For your security, this notification never includes your password.</p>
           </td></tr>
           <tr><td style="padding:16px 8px 0;text-align:center;font-size:11px;line-height:1.7;color:#64758c">Sent by HRMS Platform · This is an automated account security email.</td></tr>
