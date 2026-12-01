@@ -48,6 +48,7 @@ type EmailDeliveryRow = {
   payload_hash: string;
   status: string;
   attempt_count: number;
+  last_attempt_at: Date | string | null;
 };
 
 const MAX_SEND_ATTEMPTS = 3;
@@ -95,14 +96,7 @@ function getProviderIdempotencyKey(idempotencyKey: string): string {
 }
 
 function isAlreadyAcceptedStatus(status: string): boolean {
-  return [
-    "SENT",
-    "DELIVERED",
-    "DELIVERY_DELAYED",
-    "BOUNCED",
-    "COMPLAINED",
-    "SUPPRESSED",
-  ].includes(status);
+  return ["SENT", "DELIVERED", "DELIVERY_DELAYED"].includes(status);
 }
 
 async function updateDeliveryFailure(
@@ -182,7 +176,7 @@ async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
     );
 
     const existingResult = await client.query<EmailDeliveryRow>(
-      `SELECT id, payload_hash, status, attempt_count
+      `SELECT id, payload_hash, status, attempt_count, last_attempt_at
        FROM public.email_deliveries
        WHERE idempotency_key = $1
        FOR UPDATE`,
@@ -207,15 +201,40 @@ async function sendConfiguredEmail(email: EmailRequest): Promise<void> {
       return;
     }
 
-    if (existing.status === "FAILED") {
+    if (["FAILED", "BOUNCED", "COMPLAINED", "SUPPRESSED"].includes(existing.status)) {
       throw new Error(
-        "This email event has already exhausted its delivery attempts. Create a new business event to send a new message.",
+        `This email event is terminal (${existing.status.toLowerCase()}). Correct the recipient or create a new business event before sending again.`,
       );
+    }
+
+    if (
+      existing.status === "SENDING" &&
+      existing.last_attempt_at &&
+      Date.now() - new Date(existing.last_attempt_at).getTime() >
+        23 * 60 * 60 * 1000
+    ) {
+      await updateDeliveryFailure(
+        client,
+        existing.id,
+        "Previous send attempt is older than the provider idempotency safety window.",
+      );
+      throw new Error("The previous email attempt is too old to retry safely.");
+    }
+
+    const remainingAttempts = MAX_SEND_ATTEMPTS - existing.attempt_count;
+
+    if (remainingAttempts <= 0) {
+      await updateDeliveryFailure(
+        client,
+        existing.id,
+        "Maximum Resend attempts were already consumed.",
+      );
+      throw new Error("The maximum number of Resend attempts has been reached.");
     }
 
     let lastError = "Unknown Resend delivery error";
 
-    for (let attempt = 1; attempt <= MAX_SEND_ATTEMPTS; attempt += 1) {
+    for (let attempt = 1; attempt <= remainingAttempts; attempt += 1) {
       await client.query(
         `UPDATE public.email_deliveries
          SET status = 'SENDING',
