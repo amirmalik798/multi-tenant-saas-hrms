@@ -348,6 +348,7 @@ export async function POST(request: Request) {
           to: emailPayload.email,
           resetUrl: emailPayload.resetUrl,
           expiresAt: emailPayload.expiresAt,
+          idempotencyKey: `password-reset:${emailPayload.tokenHash}`,
         });
       } catch {
         // Revoke the token if the email could not be sent.
