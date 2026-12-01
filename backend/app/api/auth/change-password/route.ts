@@ -457,7 +457,7 @@ export async function POST(request: Request) {
            updated_at = NOW()
        WHERE id = $2
          AND status = 'ACTIVE'
-       RETURNING email, password_changed_at`,
+       RETURNING email, password_changed_at, session_version`,
       [newPasswordHash, identity.id],
     );
 
@@ -506,7 +506,7 @@ export async function POST(request: Request) {
       await sendPasswordChangedNotificationEmail({
         to: updatedUser.email,
         changedAt: updatedUser.password_changed_at,
-        idempotencyKey: `password-changed:${identity.id}:${new Date(updatedUser.password_changed_at).toISOString()}`,
+        idempotencyKey: `password-changed:${identity.id}:${updatedUser.session_version}`,
       });
     } catch {
       console.error(
