@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -300,7 +300,7 @@ function ChangePasswordForm({ role }: { role: ChangePasswordRole }) {
   );
 }
 
-function SuperAdminAccountTheme({ children }: { children: React.ReactNode }) {
+function SuperAdminAccountTheme({ children }: { children: ReactNode }) {
   useEffect(() => {
     let theme: "dark" | "light" = "dark";
     try {
