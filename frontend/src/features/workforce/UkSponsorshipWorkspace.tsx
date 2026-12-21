@@ -169,18 +169,37 @@ function todayInTimeZone(timeZone: string): string {
   return value("year") + "-" + value("month") + "-" + value("day");
 }
 
+function parseIsoCalendarDate(value: string): Date | null {
+  const match = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/.exec(value);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  return parsed;
+}
+
 function dayDifference(dateValue: string, today: string): number | null {
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateValue) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(today)) return null;
-  const [year, month, day] = dateValue.split("-").map(Number);
-  const [todayYear, todayMonth, todayDay] = today.split("-").map(Number);
-  return Math.round(
-    (Date.UTC(year, month - 1, day) - Date.UTC(todayYear, todayMonth - 1, todayDay)) / 86400000,
-  );
+  const date = parseIsoCalendarDate(dateValue);
+  const todayDate = parseIsoCalendarDate(today);
+  if (!date || !todayDate) return null;
+  return Math.round((date.getTime() - todayDate.getTime()) / 86400000);
 }
 
 function displayDate(value: string | null | undefined): string {
-  if (!value || !/^\\d{4}-\\d{2}-\\d{2}/.test(value)) return "Not recorded";
-  const date = new Date(value.slice(0, 10) + "T00:00:00.000Z");
+  if (!value) return "Not recorded";
+  const date = parseIsoCalendarDate(value.slice(0, 10));
+  if (!date) return "Not recorded";
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
     month: "short",
@@ -188,7 +207,6 @@ function displayDate(value: string | null | undefined): string {
     timeZone: "UTC",
   }).format(date);
 }
-
 function expiryState(value: string | null | undefined, today: string) {
   if (!value) return { label: "Not recorded", tone: "muted", days: null as number | null };
   const days = dayDifference(value.slice(0, 10), today);
