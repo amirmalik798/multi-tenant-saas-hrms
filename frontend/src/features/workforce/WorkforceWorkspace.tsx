@@ -13,6 +13,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { apiRequest, ApiError, pickArray, stringValue } from "@/lib/api-client";
 import { formatDate, getISODateInTimeZone, humanize } from "@/lib/format";
 import { ProfilePhoto } from "@/components/ui/ProfilePhoto";
+import { CitySelect } from "@/components/ui/CitySelect";
 import { useSmartRefresh } from "@/lib/smart-refresh";
 import { loadAllPages } from "@/lib/paginated-data";
 
@@ -374,12 +375,19 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
       return {
         ...current,
         country: value,
+        city: current.country === value ? current.city : "",
         phone: replacePhoneCountryCode(current.phone, current.country, value),
       };
     }
     if (key === "phone") {
       const detectedCountry = detectCountryFromPhone(value, current.country);
-      return { ...current, phone: value, country: detectedCountry?.name ?? current.country };
+      const nextCountry = detectedCountry?.name ?? current.country;
+      return {
+        ...current,
+        phone: value,
+        country: nextCountry,
+        city: nextCountry === current.country ? current.city : "",
+      };
     }
     if (key === "department_id") {
       const department = departments.find((item) => item.id === value);
@@ -511,8 +519,18 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
           <label className="field-label" htmlFor="workforce-country-select">Country</label>
           <CountrySelect id="workforce-country-select" value={form.country} onChange={(value) => update("country", value)} required className="text-input" placeholder="Search country, code or calling code…" />
         </div>
+        <div className="field">
+          <label className="field-label" htmlFor="workforce-city-select">City</label>
+          <CitySelect
+            id="workforce-city-select"
+            countryCode={countryOption(form.country)?.code ?? null}
+            value={form.city}
+            onChange={(value) => update("city", value)}
+            required
+            disabled={saving || loading}
+          />
+        </div>
         <Field label="Phone number" hint="The country calling code is added automatically. An international prefix entered here also detects the country."><TextInput type="tel" inputMode="tel" autoComplete="tel" required maxLength={50} value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="e.g. +250 788 000 000" /></Field>
-        <Field label="City"><TextInput required maxLength={100} value={form.city} onChange={(e) => update("city", e.target.value)} /></Field>
       </div></section>
       {isUkEmployee && mode === "create" ? <section className="form-section uk-sponsorship-section">
         <h3 className="form-section-title"><ShieldCheck size={15} /> UK sponsorship & immigration records</h3>
