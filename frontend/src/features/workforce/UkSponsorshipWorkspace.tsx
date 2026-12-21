@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
-  AlertTriangle, CalendarClock, CheckCircle2, Download, FileCheck2,
-  FileText, RefreshCw, Search, ShieldAlert, ShieldCheck, Trash2,
+  CalendarClock, CheckCircle2, Download, FileCheck2,
+  FileText, Search, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
@@ -241,22 +241,6 @@ export function UkSponsorshipWorkspace() {
     });
   }, [records, search, filter, today]);
 
-  const metrics = useMemo(() => {
-    let expired = 0;
-    let dueSoon = 0;
-    let needsReview = 0;
-    for (const record of records) {
-      const states = [
-        expiryState(record.passport_expiry_date, today),
-        expiryState(record.visa_expiry_date, today),
-      ];
-      if (states.some((state) => state.days !== null && state.days < 0)) expired += 1;
-      else if (states.some((state) => state.days !== null && state.days >= 0 && state.days <= 30)) dueSoon += 1;
-      if (recordNeedsReview(record, today)) needsReview += 1;
-    }
-    return { total: records.length, expired, dueSoon, needsReview };
-  }, [records, today]);
-
   async function loadDetail(employeeId: string, expectedRequestId?: number) {
     const result = await apiRequest<{ sponsorship?: SponsorshipDetail }>("/employees/" + encodeURIComponent(employeeId) + "/sponsorship");
     if (expectedRequestId !== undefined && expectedRequestId !== requestId.current) return;
@@ -354,18 +338,10 @@ export function UkSponsorshipWorkspace() {
         eyebrow="People compliance"
         title="UK sponsorship"
         description="Manage sponsorship details and evidence for UK-based workforce members. Date alerts are calculated against your organization time zone."
-        action={<Button variant="secondary" leading={<RefreshCw size={14} />} onClick={() => void load(true)} disabled={loading}>Refresh records</Button>}
       />
 
       {notice ? <div className={noticeIsError ? "form-error" : "info-callout"} role={noticeIsError ? "alert" : "status"} style={{ marginBottom: 14 }}>{notice}</div> : null}
       {error ? <div className="form-error" role="alert" style={{ marginBottom: 14 }}>{error} <Button size="sm" variant="ghost" onClick={() => void load()}>Retry</Button></div> : null}
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 16 }}>
-        <Panel><div style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="state-icon"><ShieldCheck size={18} /></span><div><p className="table-secondary">UK workforce</p><strong style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{metrics.total}</strong></div></div></Panel>
-        <Panel><div style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="state-icon"><ShieldAlert size={18} /></span><div><p className="table-secondary">Expired documents</p><strong style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{metrics.expired}</strong></div></div></Panel>
-        <Panel><div style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="state-icon"><CalendarClock size={18} /></span><div><p className="table-secondary">Due within 30 days</p><strong style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{metrics.dueSoon}</strong></div></div></Panel>
-        <Panel><div style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="state-icon"><AlertTriangle size={18} /></span><div><p className="table-secondary">Needs review</p><strong style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{metrics.needsReview}</strong></div></div></Panel>
-      </div>
 
       <Panel>
         <PanelHeading
