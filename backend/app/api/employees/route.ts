@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isUkCountry, isValidIsoDate } from "../../../lib/uk-sponsorship";
 
 import { pool } from "../../../lib/db";
 import {
@@ -766,6 +767,25 @@ export async function POST(request: Request) {
     const managerId = optionalText("manager_id");
     const departmentId = optionalText("department_id");
     const joiningDate = optionalText("joining_date");
+    const sponsorshipInput = input.uk_sponsorship;
+    let ukSponsorship: { nationality: string; passportExpiryDate: string | null; visaExpiryDate: string | null } | null = null;
+    if (isUkCountry(country)) {
+      if (!sponsorshipInput || typeof sponsorshipInput !== "object" || Array.isArray(sponsorshipInput)) {
+        return jsonResponse({ message: "UK employees require nationality and sponsorship information." }, 400);
+      }
+      const sponsorship = sponsorshipInput as Record<string, unknown>;
+      const nationality = typeof sponsorship.nationality === "string" ? normalizeWhitespace(sponsorship.nationality) : "";
+      const passportExpiry = sponsorship.passport_expiry_date == null || sponsorship.passport_expiry_date === "" ? null : sponsorship.passport_expiry_date;
+      const visaExpiry = sponsorship.visa_expiry_date == null || sponsorship.visa_expiry_date === "" ? null : sponsorship.visa_expiry_date;
+      if (nationality.length < 2 || nationality.length > 120 ||
+          (passportExpiry !== null && !isValidIsoDate(passportExpiry)) ||
+          (visaExpiry !== null && !isValidIsoDate(visaExpiry))) {
+        return jsonResponse({ message: "Enter a valid nationality and passport/visa expiry dates." }, 400);
+      }
+      ukSponsorship = { nationality, passportExpiryDate: passportExpiry as string | null, visaExpiryDate: visaExpiry as string | null };
+    } else if (sponsorshipInput !== undefined && sponsorshipInput !== null) {
+      return jsonResponse({ message: "Sponsorship information is only supported for United Kingdom workforce members." }, 400);
+    }
 
     if (
       !EMPLOYEE_CODE_PATTERN.test(employeeCode) ||
@@ -1265,6 +1285,17 @@ export async function POST(request: Request) {
         if (!employee) {
           throw new Error(
             "Workforce profile insertion returned no record",
+          );
+        }
+
+        if (ukSponsorship) {
+          await client.query(
+            `INSERT INTO public.employee_uk_sponsorship (
+              employee_id, organization_id, nationality,
+              passport_expiry_date, visa_expiry_date,
+              created_by_user_id, updated_by_user_id
+            ) VALUES ($1, $2, $3, $4::date, $5::date, $6, $6)`,
+            [employee.id, actor.organizationId, ukSponsorship.nationality, ukSponsorship.passportExpiryDate, ukSponsorship.visaExpiryDate, actor.userId],
           );
         }
 

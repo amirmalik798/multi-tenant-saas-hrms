@@ -44,6 +44,32 @@ interface Employee {
   managed_departments?: { id: string; name: string; status?: string }[];
   [key: string]: unknown;
 }
+type UkSponsorshipForm = {
+  nationality: string; passport_expiry_date: string; visa_expiry_date: string;
+  nationality_evidence: File | null; passport: File | null; visa: File | null;
+  certificate_of_sponsorship: File | null; right_to_work: File | null; job_contract: File | null;
+};
+const blankUkSponsorship = (): UkSponsorshipForm => ({
+  nationality: "", passport_expiry_date: "", visa_expiry_date: "",
+  nationality_evidence: null, passport: null, visa: null,
+  certificate_of_sponsorship: null, right_to_work: null, job_contract: null,
+});
+const UK_DOCUMENT_FIELDS: { key: keyof Pick<UkSponsorshipForm, "nationality_evidence" | "passport" | "visa" | "certificate_of_sponsorship" | "right_to_work" | "job_contract">; label: string; hint: string }[] = [
+  { key: "nationality_evidence", label: "Nationality evidence", hint: "Optional supporting evidence for the declared nationality." },
+  { key: "passport", label: "Passport", hint: "Passport image or PDF." },
+  { key: "visa", label: "Visa", hint: "Visa image or PDF." },
+  { key: "certificate_of_sponsorship", label: "Certificate of Sponsorship", hint: "Certificate of Sponsorship (CoS)." },
+  { key: "right_to_work", label: "Right to work evidence", hint: "Evidence used to document the right-to-work check." },
+  { key: "job_contract", label: "Job contract", hint: "Signed employment contract or offer document." },
+];
+function isUnitedKingdom(country: string): boolean {
+  const value = country.trim().toLowerCase();
+  return value === "united kingdom" || value === "gb" || value === "uk";
+}
+function sponsorshipDocumentCount(value: UkSponsorshipForm): number {
+  return UK_DOCUMENT_FIELDS.filter(({ key }) => Boolean(value[key])).length;
+}
+
 interface DepartmentOption { id: string; name: string; status?: string; manager_id?: string | null; manager_name?: string | null; manager_eligible?: boolean }
 interface DirectoryResponse { employees?: Employee[]; pagination?: { page?: number; total?: number; totalPages?: number }; message?: string }
 interface EmployeeForm {
@@ -294,6 +320,8 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [showEmergency, setShowEmergency] = useState(false);
+  const [ukSponsorship, setUkSponsorship] = useState<UkSponsorshipForm>(blankUkSponsorship);
+  const isUkEmployee = isUnitedKingdom(form.country);
 
   const hrManagerOptions = useMemo(() => managers
     .filter((manager) => manager.workforce_role === "HR_MANAGER" && manager.id !== employee?.id)
@@ -322,6 +350,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
     if (!open) return;
     setError("");
     setShowEmergency(Boolean(employee?.emergency_contact_name || employee?.emergency_contact_phone));
+    setUkSponsorship(blankUkSponsorship());
     if (employee) {
       const savedPhone = employee.phone ?? "";
       const detectedCountry = detectCountryFromPhone(savedPhone, employee.country ?? undefined);
@@ -331,6 +360,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
         employee_code: employee.employee_code ?? "", first_name: employee.first_name ?? "", last_name: employee.last_name ?? "", email: employee.email ?? "", phone, country, city: employee.city ?? "", designation: employee.designation ?? "", joining_date: employee.joining_date?.slice(0, 10) ?? "", workforce_role: employee.workforce_role ?? "EMPLOYEE", manager_id: employee.manager_id ?? "", department_id: employee.department_id ?? "", emergency_contact_name: employee.emergency_contact_name ?? "", emergency_contact_relationship: employee.emergency_contact_relationship ?? "", emergency_contact_phone: employee.emergency_contact_phone ?? "",
       });
     } else {
+      setUkSponsorship(blankUkSponsorship());
       const currentDateContext = dateContextRef.current;
       setForm({
         ...blankForm(),
@@ -369,13 +399,23 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
       return;
     }
     setSaving(true); setError("");
-    const body: Record<string, string | null> = {
+    const body: Record<string, unknown> = {
       employee_code: form.employee_code.trim().toUpperCase(), first_name: form.first_name.trim(), last_name: form.last_name.trim(), email: form.email.trim().toLowerCase(), phone: form.phone.trim(), country: form.country.trim(), city: form.city.trim(), designation: form.designation.trim(), joining_date: form.joining_date, workforce_role: form.workforce_role,
       manager_id: form.manager_id || null, department_id: form.department_id || null,
       emergency_contact_name: form.emergency_contact_name.trim() || null,
       emergency_contact_relationship: form.emergency_contact_relationship.trim() || null,
       emergency_contact_phone: form.emergency_contact_phone.trim() || null,
+      ...(isUkEmployee && mode === "create" ? { uk_sponsorship: {
+        nationality: ukSponsorship.nationality.trim(),
+        passport_expiry_date: ukSponsorship.passport_expiry_date || null,
+        visa_expiry_date: ukSponsorship.visa_expiry_date || null,
+      } } : {}),
     };
+    if (isUkEmployee && ukSponsorship.nationality.trim().length < 2) {
+      setError("Enter the employee’s nationality to continue.");
+      setSaving(false);
+      return;
+    }
     try {
       if (mode === "create") {
         if (user.role === "HR_MANAGER" && form.workforce_role === "HR_MANAGER") throw new Error("HR Managers cannot create another HR Manager profile.");
@@ -385,12 +425,29 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
           onSaved("The workforce profile was created, but its invitation could not be started because the new profile ID was not returned. Refresh the directory and send the invitation from the profile.", true);
           return;
         }
+        if (isUkEmployee) {
+          try {
+            const sponsorshipData = new FormData();
+            sponsorshipData.set("nationality", ukSponsorship.nationality.trim());
+            sponsorshipData.set("passport_expiry_date", ukSponsorship.passport_expiry_date);
+            sponsorshipData.set("visa_expiry_date", ukSponsorship.visa_expiry_date);
+            for (const { key } of UK_DOCUMENT_FIELDS) {
+              const file = ukSponsorship[key];
+              if (file) sponsorshipData.set(key, file, file.name);
+            }
+            await apiRequest(`/employees/${encodeURIComponent(employeeId)}/sponsorship`, { method: "PUT", body: sponsorshipData });
+          } catch (sponsorshipCaught) {
+            const message = sponsorshipCaught instanceof Error ? sponsorshipCaught.message : "Sponsorship evidence could not be saved.";
+            onSaved(`The UK workforce profile was created, but sponsorship information was not saved. No invitation was sent. Keep the employee inactive and contact your HR administrator to complete the sponsorship record. ${message}`, true);
+            return;
+          }
+        }
         try {
           await apiRequest(`/employees/${encodeURIComponent(employeeId)}/invitation`, {
             method: "POST",
             body: JSON.stringify({ roleName: form.workforce_role }),
           });
-          onSaved("Workforce member created and invitation email sent.");
+          onSaved(isUkEmployee ? "UK workforce member created, sponsorship information saved, and invitation sent." : "Workforce member created and invitation email sent.");
         } catch (inviteCaught) {
           const message = inviteCaught instanceof Error ? inviteCaught.message : "Email delivery failed.";
           onSaved(`Workforce member created, but the invitation email could not be sent. ${message} Open the member profile and choose “Send invitation” to retry.`, true);
@@ -457,6 +514,28 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
         <Field label="Phone number" hint="The country calling code is added automatically. An international prefix entered here also detects the country."><TextInput type="tel" inputMode="tel" autoComplete="tel" required maxLength={50} value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="e.g. +250 788 000 000" /></Field>
         <Field label="City"><TextInput required maxLength={100} value={form.city} onChange={(e) => update("city", e.target.value)} /></Field>
       </div></section>
+      {isUkEmployee && mode === "create" ? <section className="form-section uk-sponsorship-section">
+        <h3 className="form-section-title"><ShieldCheck size={15} /> UK sponsorship & immigration records</h3>
+        <p className="form-section-description">Additional information for United Kingdom workforce members. Files are stored privately and only visible to authorized organization administrators and HR managers. Upload the documents that apply to this employee.</p>
+        <div className="form-grid">
+          <Field label="Nationality"><TextInput required maxLength={120} value={ukSponsorship.nationality} onChange={(event) => setUkSponsorship((current) => ({ ...current, nationality: event.target.value }))} placeholder="e.g. Pakistani" /></Field>
+          <Field label="Passport expiry date"><TextInput type="date" value={ukSponsorship.passport_expiry_date} onChange={(event) => setUkSponsorship((current) => ({ ...current, passport_expiry_date: event.target.value }))} /></Field>
+          <Field label="Visa expiry date"><TextInput type="date" value={ukSponsorship.visa_expiry_date} onChange={(event) => setUkSponsorship((current) => ({ ...current, visa_expiry_date: event.target.value }))} /></Field>
+        </div>
+        <div className="uk-sponsorship-documents">
+          <div className="uk-sponsorship-documents-header"><strong>Supporting documents</strong><span>{sponsorshipDocumentCount(ukSponsorship)} of 6 selected</span></div>
+          {UK_DOCUMENT_FIELDS.map(({ key, label, hint }) => <div className="uk-sponsorship-document" key={key}>
+            <div className="uk-sponsorship-document-copy"><strong>{label}</strong><span>{hint}</span></div>
+            <label className="uk-sponsorship-file-control">
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain" disabled={saving} onChange={(event) => setUkSponsorship((current) => ({ ...current, [key]: event.target.files?.[0] ?? null }))} />
+              <span>{ukSponsorship[key]?.name ?? "Choose file"}</span>
+            </label>
+            {ukSponsorship[key] ? <button type="button" className="uk-sponsorship-remove" disabled={saving} onClick={() => setUkSponsorship((current) => ({ ...current, [key]: null }))} aria-label={`Remove ${label}`}>Remove</button> : null}
+          </div>)}
+          <p className="field-hint">Accepted: PDF, JPEG, PNG, WebP, or plain UTF-8 text. Maximum 10 MB per file. Files are validated again by the server.</p>
+        </div>
+        <div className="form-note"><ShieldCheck size={15} /> Sponsorship information is saved before the invitation email is sent. A failed upload will leave the profile inactive and will not send an invitation.</div>
+      </section> : null}
       <section className="form-section"><button type="button" className="form-section-title" onClick={() => setShowEmergency((value) => !value)} style={{ width: "100%", border: 0, background: "transparent", padding: 0, cursor: "pointer", textAlign: "left" }}><ShieldCheck size={15} /> Emergency contact <span style={{ marginLeft: "auto", color: "var(--accent)", fontSize: 10 }}>{showEmergency ? "Hide" : "Add details"}</span></button>
         {showEmergency ? <div className="form-grid" style={{ marginTop: 13 }}><Field label="Contact name"><TextInput value={form.emergency_contact_name} onChange={(e) => update("emergency_contact_name", e.target.value)} /></Field><Field label="Relationship"><TextInput value={form.emergency_contact_relationship} onChange={(e) => update("emergency_contact_relationship", e.target.value)} /></Field><Field label="Contact phone"><TextInput value={form.emergency_contact_phone} onChange={(e) => update("emergency_contact_phone", e.target.value)} /></Field></div> : <p className="form-section-description">Optional information. Reveal only when you need to record it.</p>}
       </section>
