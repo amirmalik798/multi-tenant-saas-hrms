@@ -246,15 +246,32 @@ function earliestExpiry(record: SponsorshipRecord, today: string) {
   return values[0] ?? null;
 }
 
-function recordNeedsReview(record: SponsorshipRecord, today: string): boolean {
+function getRecordStatus(
+  record: SponsorshipRecord,
+  today: string,
+): { label: string; tone: string } {
   const passport = expiryState(record.passport_expiry_date, today);
   const visa = expiryState(record.visa_expiry_date, today);
-  return !record.nationality ||
-    !record.passport_expiry_date ||
-    !record.visa_expiry_date ||
-    missingCoreDocuments(record.documents) > 0 ||
-    (passport.days !== null && passport.days <= 90) ||
-    (visa.days !== null && visa.days <= 90);
+  const expiryDays = [passport.days, visa.days].filter(
+    (days): days is number => days !== null,
+  );
+
+  if (expiryDays.some((days) => days < 0)) {
+    return { label: "Expired", tone: "danger" };
+  }
+  if (expiryDays.some((days) => days <= 90)) {
+    return { label: "Expiring soon", tone: "warning" };
+  }
+
+  const incomplete =
+    !record.nationality ||
+    passport.days === null ||
+    visa.days === null ||
+    missingCoreDocuments(record.documents) > 0;
+
+  return incomplete
+    ? { label: "Incomplete", tone: "warning" }
+    : { label: "Complete", tone: "success" };
 }
 
 export function UkSponsorshipWorkspace() {
@@ -461,13 +478,12 @@ export function UkSponsorshipWorkspace() {
         {filteredRecords.length > 0 ? (
           <div className="table-wrap">
             <table className="data-table">
-              <thead><tr><th>Employee</th><th>Passport expiry</th><th>Visa expiry</th><th>Key evidence</th><th>Review status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <thead><tr><th>Employee</th><th>Passport expires</th><th>Visa expires</th><th>Documents</th><th>Record status</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {filteredRecords.map((record) => {
                   const passportState = expiryState(record.passport_expiry_date, today);
                   const visaState = expiryState(record.visa_expiry_date, today);
-                  const missingDocs = missingCoreDocuments(record.documents);
-                  const review = recordNeedsReview(record, today);
+                  const recordStatus = getRecordStatus(record, today);
                   return (
                     <tr key={record.id}>
                       <td>
@@ -478,16 +494,15 @@ export function UkSponsorshipWorkspace() {
                           />
                           <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
                             <span className="table-primary">{record.first_name} {record.last_name}</span>
-                            <span className="table-secondary">{record.employee_code} · {record.email}</span>
-                            <span className="table-secondary">{record.designation || "No designation"} · {record.employment_status.toLowerCase()}</span>
+                            <span className="table-secondary">{record.employee_code} · {record.employment_status.toLowerCase()}</span>
                           </div>
                         </div>
                       </td>
-                      <td><span className="table-primary">{displayDate(record.passport_expiry_date)}</span><span className="table-secondary">{passportState.label}</span></td>
-                      <td><span className="table-primary">{displayDate(record.visa_expiry_date)}</span><span className="table-secondary">{visaState.label}</span></td>
-                      <td><span className="table-primary">{5 - missingDocs} / 5 key files</span><span className="table-secondary">{record.documents.length} current files in total</span></td>
-                      <td><StatusPill label={review ? "Needs review" : "Dates on file"} tone={review ? "warning" : "success"} /></td>
-                      <td><Button size="sm" variant="secondary" onClick={() => void openRecord(record)}>Manage record</Button></td>
+                      <td><span className="table-primary">{displayDate(record.passport_expiry_date)}</span></td>
+                      <td><span className="table-primary">{displayDate(record.visa_expiry_date)}</span></td>
+                      <td><span className="table-primary">{record.documents.length === 0 ? "No files" : record.documents.length + (record.documents.length === 1 ? " document" : " documents")}</span></td>
+                      <td><StatusPill label={recordStatus.label} tone={recordStatus.tone} /></td>
+                      <td><Button size="sm" variant="secondary" onClick={() => void openRecord(record)}>Manage</Button></td>
                     </tr>
                   );
                 })}
@@ -561,7 +576,7 @@ export function UkSponsorshipWorkspace() {
                 );
               })}
             </div>
-            {primaryExpiry ? <div className="info-callout" style={{ marginTop: 14 }}><SponsorshipIcon name="calendar-clock" size={15} /> Nearest recorded expiry: {primaryExpiry.label.toLowerCase()} on {displayDate(primaryExpiry.date)}.</div> : null}
+            {primaryExpiry ? <div className="info-callout" style={{ marginTop: 14 }}><SponsorshipIcon name="calendar-clock" size={15} /> Nearest expiry: {primaryExpiry.label} · {displayDate(primaryExpiry.date)}.</div> : null}
             <div className="info-callout" style={{ marginTop: 14 }}><SponsorshipIcon name="check-circle" size={15} /> Expiry states are operational reminders, not a legal assessment of immigration or right-to-work status.</div>
           </form>
         ) : null}
