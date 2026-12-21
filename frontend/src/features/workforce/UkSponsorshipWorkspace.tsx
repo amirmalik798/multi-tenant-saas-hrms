@@ -534,7 +534,7 @@ export function UkSponsorshipWorkspace() {
                     {existing ? (
                       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 9 }}>
                         <SponsorshipIcon name="file-text" size={14} />
-                        <span className="table-secondary" style={{ flex: "1 1 220px" }}>{existing.file_name} · {displayDate(existing.uploaded_at.slice(0, 10))}</span>
+                        <span className="table-secondary" style={{ flex: "1 1 220px" }}>{existing.file_name} · {displayDate(existing.uploaded_at)}</span>
                         <a className="button button-sm button-ghost" href={"/api/backend" + existing.download_url}><SponsorshipIcon name="download" size={13} /> Download</a>
                         {canArchive ? <Button size="sm" variant="ghost" disabled={Boolean(archivingType) || saving} type="button" onClick={() => void archiveDocument(definition.type, definition.label)} leading={<SponsorshipIcon name="trash" size={13} />}>{archivingType === definition.type ? "Archiving…" : "Archive"}</Button> : null}
                       </div>
