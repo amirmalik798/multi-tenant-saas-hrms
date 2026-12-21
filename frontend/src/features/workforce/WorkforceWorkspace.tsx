@@ -411,7 +411,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
         visa_expiry_date: ukSponsorship.visa_expiry_date || null,
       } } : {}),
     };
-    if (isUkEmployee && ukSponsorship.nationality.trim().length < 2) {
+    if (mode === "create" && isUkEmployee && ukSponsorship.nationality.trim().length < 2) {
       setError("Enter the employee’s nationality to continue.");
       setSaving(false);
       return;
