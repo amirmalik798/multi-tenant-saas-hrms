@@ -524,6 +524,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
           <CitySelect
             id="workforce-city-select"
             countryCode={countryOption(form.country)?.code ?? null}
+            countryName={countryOption(form.country)?.name ?? ""}
             value={form.city}
             onChange={(value) => update("city", value)}
             required

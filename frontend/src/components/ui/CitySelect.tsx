@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { apiRequest } from "@/lib/api-client";
 
 type CitySelectProps = {
   id: string;
   countryCode: string | null;
+  countryName: string;
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
@@ -21,6 +23,7 @@ function normalizeCityName(value: string): string {
 export function CitySelect({
   id,
   countryCode,
+  countryName,
   value,
   onChange,
   required = false,
@@ -36,22 +39,29 @@ export function CitySelect({
 
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
 
     setOpen(false);
     setActiveIndex(0);
     setLoadError("");
 
-    if (!countryCode) {
+    if (!countryCode || !countryName) {
       setCities([]);
       setLoading(false);
-      return () => { active = false; };
+      return () => {
+        active = false;
+        controller.abort();
+      };
     }
 
     const cached = cityCache.get(countryCode);
     if (cached) {
       setCities(cached);
       setLoading(false);
-      return () => { active = false; };
+      return () => {
+        active = false;
+        controller.abort();
+      };
     }
 
     setCities([]);
@@ -59,71 +69,53 @@ export function CitySelect({
 
     void (async () => {
       try {
-        // GeoNames returns populated places for an ISO country code.
-        // Keep the request bounded and cache successful results per country.
-        const controller = new AbortController();
-        const timeout = window.setTimeout(() => controller.abort(), 15000);
-        let payload: unknown;
-
-        try {
-          const response = await fetch(
-            "https://secure.geonames.org/searchJSON?country=" +
-              encodeURIComponent(countryCode) +
-              "&featureClass=P&orderby=population&maxRows=1000&username=demo",
-            {
-              signal: controller.signal,
-              headers: { Accept: "application/json" },
-              cache: "no-store",
-            },
-          );
-
-          if (!response.ok) {
-            throw new Error("City service returned HTTP " + response.status + ".");
-          }
-          payload = await response.json();
-        } finally {
-          window.clearTimeout(timeout);
-        }
-
-        const data = payload as {
-          geonames?: Array<{ name?: unknown; fcode?: unknown; population?: unknown }>;
-          status?: { message?: string };
-        };
-
-        if (data.status?.message) {
-          throw new Error(data.status.message);
-        }
-
-        const uniqueCities = new Map<string, string>();
-        for (const record of data.geonames ?? []) {
-          const name = typeof record.name === "string" ? record.name.trim() : "";
-          const normalized = normalizeCityName(name);
-          if (name && normalized && !uniqueCities.has(normalized)) {
-            uniqueCities.set(normalized, name);
-          }
-        }
-
-        const names = Array.from(uniqueCities.values()).sort((left, right) =>
-          left.localeCompare(right, undefined, { sensitivity: "base" }),
+        // City-provider requests are proxied through the authenticated HRMS
+        // backend, avoiding browser CORS and exposing no provider credentials.
+        const result = await apiRequest<{ cities?: unknown[] }>(
+          "/locations/cities?country=" + encodeURIComponent(countryName),
+          { signal: controller.signal },
         );
 
-        cityCache.set(countryCode, names);
         if (!active) return;
+
+        const names = Array.isArray(result.cities)
+          ? Array.from(
+              new Map(
+                result.cities
+                  .filter((city): city is string => typeof city === "string")
+                  .map((city) => city.trim())
+                  .filter(Boolean)
+                  .map((city) => [normalizeCityName(city), city] as const),
+              ).values(),
+            ).sort((left, right) =>
+              left.localeCompare(right, undefined, { sensitivity: "base" }),
+            )
+          : [];
+
+        cityCache.set(countryCode, names);
         setCities(names);
+
         if (names.length === 0) {
           setLoadError("No city suggestions were returned for this country. You can enter a city manually.");
         }
       } catch (error) {
-        if (!active) return;
+        if (!active || (error instanceof Error && error.name === "AbortError")) return;
         console.warn("Unable to load country city suggestions:", error);
-        setLoadError("City suggestions are temporarily unavailable. You can enter a city manually.");
+        setLoadError(
+          error instanceof Error && error.message
+            ? error.message
+            : "City suggestions are temporarily unavailable. You can enter a city manually.",
+        );
       } finally {
         if (active) setLoading(false);
       }
     })();
 
-    return () => { active = false; };
-  }, [countryCode]);
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [countryCode, countryName]);
 
   useEffect(() => {
     const closeOnOutsideClick = (event: MouseEvent) => {
@@ -291,13 +283,13 @@ export function CitySelect({
             : cities.length
               ? "Search " + cities.length.toLocaleString() + " populated places or enter a local place manually."
               : "Choose a country to load city suggestions. Manual entry is supported."}
-        {" City suggestions powered by GeoNames. "}
+        {" City suggestions powered by CountriesNow. "}
         <a
-          href="https://www.geonames.org/"
+          href="https://countriesnow.space/swagger-docs/"
           target="_blank"
           rel="noreferrer"
           style={{ textDecoration: "underline", textUnderlineOffset: 2 }}
-          aria-label="Open GeoNames city data source"
+          aria-label="Open CountriesNow city data API documentation"
         >
           Data source
         </a>
