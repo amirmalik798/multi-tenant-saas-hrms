@@ -95,7 +95,7 @@ export async function GET(_request: Request, context: RouteContext) {
          d.original_filename,
          d.mime_type,
          d.size_bytes,
-         d.created_at AS uploaded_at,
+         TO_CHAR(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS uploaded_at,
          d.version_number
        FROM public.employees AS e
        LEFT JOIN public.employee_uk_sponsorship AS s
