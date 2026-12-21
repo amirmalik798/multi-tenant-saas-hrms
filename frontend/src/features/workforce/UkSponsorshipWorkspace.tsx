@@ -481,8 +481,6 @@ export function UkSponsorshipWorkspace() {
               <thead><tr><th>Employee</th><th>Passport expires</th><th>Visa expires</th><th>Documents</th><th>Record status</th><th><span className="sr-only">Actions</span></th></tr></thead>
               <tbody>
                 {filteredRecords.map((record) => {
-                  const passportState = expiryState(record.passport_expiry_date, today);
-                  const visaState = expiryState(record.visa_expiry_date, today);
                   const recordStatus = getRecordStatus(record, today);
                   return (
                     <tr key={record.id}>
