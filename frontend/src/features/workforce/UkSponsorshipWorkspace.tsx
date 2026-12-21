@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel, PanelHeading } from "@/components/ui/Panel";
 import { apiRequest } from "@/lib/api-client";
 import { useWorkspace } from "@/components/layout/WorkspaceGate";
+import { ProfilePhoto } from "@/components/ui/ProfilePhoto";
 
 type SponsorshipIconName =
   | "calendar-clock"
@@ -470,9 +471,17 @@ export function UkSponsorshipWorkspace() {
                   return (
                     <tr key={record.id}>
                       <td>
-                        <span className="table-primary">{record.first_name} {record.last_name}</span>
-                        <span className="table-secondary">{record.employee_code} · {record.email}</span>
-                        <span className="table-secondary">{record.designation || "No designation"} · {record.employment_status.toLowerCase()}</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                          <ProfilePhoto
+                            name={record.first_name + " " + record.last_name}
+                            employeeId={record.id}
+                          />
+                          <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                            <span className="table-primary">{record.first_name} {record.last_name}</span>
+                            <span className="table-secondary">{record.employee_code} · {record.email}</span>
+                            <span className="table-secondary">{record.designation || "No designation"} · {record.employment_status.toLowerCase()}</span>
+                          </div>
+                        </div>
                       </td>
                       <td><span className="table-primary">{displayDate(record.passport_expiry_date)}</span><span className="table-secondary">{passportState.label}</span></td>
                       <td><span className="table-primary">{displayDate(record.visa_expiry_date)}</span><span className="table-secondary">{visaState.label}</span></td>
