@@ -1,0 +1,498 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import {
+  AlertTriangle, CalendarClock, CheckCircle2, Download, FileCheck2,
+  FileText, RefreshCw, Search, ShieldAlert, ShieldCheck, Trash2,
+} from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Drawer } from "@/components/ui/Drawer";
+import { Field, TextInput } from "@/components/ui/Field";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { Panel, PanelHeading } from "@/components/ui/Panel";
+import { apiRequest } from "@/lib/api-client";
+import { useWorkspace } from "@/components/layout/WorkspaceGate";
+
+type DocumentType =
+  | "UK_NATIONALITY_EVIDENCE"
+  | "UK_PASSPORT"
+  | "UK_VISA"
+  | "UK_CERTIFICATE_OF_SPONSORSHIP"
+  | "UK_RIGHT_TO_WORK"
+  | "UK_JOB_CONTRACT";
+
+type DocumentField =
+  | "nationality_evidence"
+  | "passport"
+  | "visa"
+  | "certificate_of_sponsorship"
+  | "right_to_work"
+  | "job_contract";
+
+type SponsorshipDocument = {
+  type: DocumentType;
+  file_name: string;
+  content_type: string;
+  file_size_bytes: number;
+  version_number: number;
+  uploaded_at: string;
+  effective_to?: string | null;
+  download_url: string;
+};
+
+type SponsorshipRecord = {
+  id: string;
+  employee_code: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  designation: string | null;
+  employment_status: string;
+  nationality: string | null;
+  passport_expiry_date: string | null;
+  visa_expiry_date: string | null;
+  documents: SponsorshipDocument[];
+  sponsorship_updated_at?: string | null;
+};
+
+type SponsorshipDetail = {
+  nationality: string | null;
+  passport_expiry_date: string | null;
+  visa_expiry_date: string | null;
+  documents: SponsorshipDocument[];
+};
+
+type FilterKey = "ALL" | "EXPIRING" | "EXPIRED" | "MISSING";
+
+const DOCUMENT_FIELDS: {
+  type: DocumentType;
+  field: DocumentField;
+  label: string;
+  hint: string;
+  core: boolean;
+}[] = [
+  { type: "UK_NATIONALITY_EVIDENCE", field: "nationality_evidence", label: "Nationality evidence", hint: "Optional evidence supporting the declared nationality.", core: false },
+  { type: "UK_PASSPORT", field: "passport", label: "Passport", hint: "Current passport image or PDF.", core: true },
+  { type: "UK_VISA", field: "visa", label: "Visa", hint: "Current visa or immigration permission evidence.", core: true },
+  { type: "UK_CERTIFICATE_OF_SPONSORSHIP", field: "certificate_of_sponsorship", label: "Certificate of Sponsorship", hint: "Certificate of Sponsorship (CoS) evidence.", core: true },
+  { type: "UK_RIGHT_TO_WORK", field: "right_to_work", label: "Right to work", hint: "Evidence retained for the right-to-work check.", core: true },
+  { type: "UK_JOB_CONTRACT", field: "job_contract", label: "Job contract", hint: "Signed employment contract or offer document.", core: true },
+];
+
+const EMPTY_FILES: Record<DocumentField, File | null> = {
+  nationality_evidence: null,
+  passport: null,
+  visa: null,
+  certificate_of_sponsorship: null,
+  right_to_work: null,
+  job_contract: null,
+};
+
+function todayInTimeZone(timeZone: string): string {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const value = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return value("year") + "-" + value("month") + "-" + value("day");
+}
+
+function dayDifference(dateValue: string, today: string): number | null {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(dateValue) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(today)) return null;
+  const [year, month, day] = dateValue.split("-").map(Number);
+  const [todayYear, todayMonth, todayDay] = today.split("-").map(Number);
+  return Math.round(
+    (Date.UTC(year, month - 1, day) - Date.UTC(todayYear, todayMonth - 1, todayDay)) / 86400000,
+  );
+}
+
+function displayDate(value: string | null | undefined): string {
+  if (!value || !/^\\d{4}-\\d{2}-\\d{2}/.test(value)) return "Not recorded";
+  const date = new Date(value.slice(0, 10) + "T00:00:00.000Z");
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+function expiryState(value: string | null | undefined, today: string) {
+  if (!value) return { label: "Not recorded", tone: "muted", days: null as number | null };
+  const days = dayDifference(value.slice(0, 10), today);
+  if (days === null) return { label: "Invalid date", tone: "muted", days: null as number | null };
+  if (days < 0) return { label: "Expired", tone: "danger", days };
+  if (days === 0) return { label: "Due today", tone: "danger", days };
+  if (days <= 30) return { label: "Due within 30 days", tone: "danger", days };
+  if (days <= 90) return { label: "Due within 90 days", tone: "warning", days };
+  return { label: "On file", tone: "success", days };
+}
+
+function StatusPill({ label, tone }: { label: string; tone: string }) {
+  const colors: Record<string, { background: string; color: string; border: string }> = {
+    danger: { background: "rgba(201, 70, 70, .10)", color: "var(--danger, #b42318)", border: "rgba(201, 70, 70, .24)" },
+    warning: { background: "rgba(190, 126, 32, .12)", color: "var(--warning, #9a6700)", border: "rgba(190, 126, 32, .28)" },
+    success: { background: "rgba(38, 142, 91, .10)", color: "var(--success, #16794f)", border: "rgba(38, 142, 91, .24)" },
+    muted: { background: "var(--surface-soft, rgba(120,120,120,.08))", color: "var(--muted)", border: "var(--border)" },
+  };
+  const style = colors[tone] ?? colors.muted;
+  return <span style={{ display: "inline-flex", alignItems: "center", borderRadius: 999, padding: "4px 8px", border: "1px solid " + style.border, background: style.background, color: style.color, fontSize: 10, fontWeight: 700, whiteSpace: "nowrap" }}>{label}</span>;
+}
+
+function missingCoreDocuments(documents: SponsorshipDocument[]): number {
+  const existing = new Set(documents.map((document) => document.type));
+  return DOCUMENT_FIELDS.filter((document) => document.core && !existing.has(document.type)).length;
+}
+
+function earliestExpiry(record: SponsorshipRecord, today: string) {
+  const values = [
+    { label: "Passport", date: record.passport_expiry_date },
+    { label: "Visa", date: record.visa_expiry_date },
+  ]
+    .filter((item): item is { label: string; date: string } => Boolean(item.date))
+    .map((item) => ({ ...item, days: dayDifference(item.date.slice(0, 10), today) }))
+    .sort((left, right) => (left.days ?? Number.MAX_SAFE_INTEGER) - (right.days ?? Number.MAX_SAFE_INTEGER));
+  return values[0] ?? null;
+}
+
+function recordNeedsReview(record: SponsorshipRecord, today: string): boolean {
+  const passport = expiryState(record.passport_expiry_date, today);
+  const visa = expiryState(record.visa_expiry_date, today);
+  return !record.nationality ||
+    !record.passport_expiry_date ||
+    !record.visa_expiry_date ||
+    missingCoreDocuments(record.documents) > 0 ||
+    (passport.days !== null && passport.days <= 90) ||
+    (visa.days !== null && visa.days <= 90);
+}
+
+export function UkSponsorshipWorkspace() {
+  const { user, timeZone } = useWorkspace();
+  const [records, setRecords] = useState<SponsorshipRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [noticeIsError, setNoticeIsError] = useState(false);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<FilterKey>("ALL");
+  const [selectedRecord, setSelectedRecord] = useState<SponsorshipRecord | null>(null);
+  const [detail, setDetail] = useState<SponsorshipDetail | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [archivingType, setArchivingType] = useState<DocumentType | null>(null);
+  const [drawerError, setDrawerError] = useState("");
+  const [nationality, setNationality] = useState("");
+  const [passportExpiry, setPassportExpiry] = useState("");
+  const [visaExpiry, setVisaExpiry] = useState("");
+  const [files, setFiles] = useState<Record<DocumentField, File | null>>(EMPTY_FILES);
+  const requestId = useRef(0);
+
+  const today = useMemo(() => todayInTimeZone(timeZone || "Africa/Kigali"), [timeZone]);
+  const canUpdate = user.role === "ORGANIZATION_ADMIN" ||
+    (user.role === "HR_MANAGER" && (user.permissions.includes("employee.create") || user.permissions.includes("employee.update")));
+  const canArchive = user.role === "ORGANIZATION_ADMIN" ||
+    (user.role === "HR_MANAGER" && user.permissions.includes("employee.update"));
+
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    setError("");
+    try {
+      const result = await apiRequest<{ employees?: SponsorshipRecord[] }>("/employees/uk-sponsorship");
+      setRecords(Array.isArray(result.employees) ? result.employees : []);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Unable to load UK sponsorship records.");
+    } finally {
+      if (!silent) setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const filteredRecords = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return records.filter((record) => {
+      const matchesQuery = !query || [
+        record.first_name,
+        record.last_name,
+        record.employee_code,
+        record.email,
+        record.nationality ?? "",
+      ].some((value) => value.toLowerCase().includes(query));
+      if (!matchesQuery) return false;
+      if (filter === "EXPIRED") {
+        return [record.passport_expiry_date, record.visa_expiry_date].some((date) => {
+          const state = expiryState(date, today);
+          return state.days !== null && state.days < 0;
+        });
+      }
+      if (filter === "EXPIRING") {
+        return [record.passport_expiry_date, record.visa_expiry_date].some((date) => {
+          const state = expiryState(date, today);
+          return state.days !== null && state.days >= 0 && state.days <= 90;
+        });
+      }
+      if (filter === "MISSING") return recordNeedsReview(record, today);
+      return true;
+    });
+  }, [records, search, filter, today]);
+
+  const metrics = useMemo(() => {
+    let expired = 0;
+    let dueSoon = 0;
+    let needsReview = 0;
+    for (const record of records) {
+      const states = [
+        expiryState(record.passport_expiry_date, today),
+        expiryState(record.visa_expiry_date, today),
+      ];
+      if (states.some((state) => state.days !== null && state.days < 0)) expired += 1;
+      else if (states.some((state) => state.days !== null && state.days >= 0 && state.days <= 30)) dueSoon += 1;
+      if (recordNeedsReview(record, today)) needsReview += 1;
+    }
+    return { total: records.length, expired, dueSoon, needsReview };
+  }, [records, today]);
+
+  async function loadDetail(employeeId: string, expectedRequestId?: number) {
+    const result = await apiRequest<{ sponsorship?: SponsorshipDetail }>("/employees/" + encodeURIComponent(employeeId) + "/sponsorship");
+    if (expectedRequestId !== undefined && expectedRequestId !== requestId.current) return;
+    const sponsorship = result.sponsorship ?? {
+      nationality: "",
+      passport_expiry_date: null,
+      visa_expiry_date: null,
+      documents: [],
+    };
+    setDetail(sponsorship);
+    setNationality(sponsorship.nationality ?? "");
+    setPassportExpiry(sponsorship.passport_expiry_date ?? "");
+    setVisaExpiry(sponsorship.visa_expiry_date ?? "");
+    setFiles(EMPTY_FILES);
+  }
+
+  async function openRecord(record: SponsorshipRecord) {
+    const nextRequestId = ++requestId.current;
+    setSelectedRecord(record);
+    setDrawerOpen(true);
+    setDetail(null);
+    setDrawerError("");
+    setDetailLoading(true);
+    setFiles(EMPTY_FILES);
+    try {
+      await loadDetail(record.id, nextRequestId);
+    } catch (caught) {
+      if (nextRequestId === requestId.current) {
+        setDrawerError(caught instanceof Error ? caught.message : "Unable to load sponsorship details.");
+      }
+    } finally {
+      if (nextRequestId === requestId.current) setDetailLoading(false);
+    }
+  }
+
+  async function submitSponsorship(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedRecord || saving || !canUpdate) return;
+    if (nationality.trim().length < 2) {
+      setDrawerError("Enter the employee's nationality before saving the sponsorship record.");
+      return;
+    }
+
+    setSaving(true);
+    setDrawerError("");
+    try {
+      const body = new FormData();
+      body.set("nationality", nationality.trim());
+      body.set("passport_expiry_date", passportExpiry);
+      body.set("visa_expiry_date", visaExpiry);
+      for (const field of DOCUMENT_FIELDS) {
+        const file = files[field.field];
+        if (file) body.set(field.field, file, file.name);
+      }
+      await apiRequest("/employees/" + encodeURIComponent(selectedRecord.id) + "/sponsorship", {
+        method: "PUT",
+        body,
+      });
+      setNotice("UK sponsorship details and evidence were saved.");
+      setNoticeIsError(false);
+      setFiles(EMPTY_FILES);
+      await Promise.all([load(true), loadDetail(selectedRecord.id)]);
+    } catch (caught) {
+      setDrawerError(caught instanceof Error ? caught.message : "Unable to save sponsorship details.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function archiveDocument(documentType: DocumentType, label: string) {
+    if (!selectedRecord || !canArchive || archivingType) return;
+    if (!window.confirm("Archive the current " + label + " from this employee's active sponsorship record? The file remains in document history.")) return;
+    setArchivingType(documentType);
+    setDrawerError("");
+    try {
+      await apiRequest(
+        "/employees/" + encodeURIComponent(selectedRecord.id) + "/sponsorship/documents/" + encodeURIComponent(documentType),
+        { method: "DELETE" },
+      );
+      await Promise.all([load(true), loadDetail(selectedRecord.id)]);
+      setNotice(label + " was archived from the current record.");
+      setNoticeIsError(false);
+    } catch (caught) {
+      setDrawerError(caught instanceof Error ? caught.message : "Unable to archive this document.");
+    } finally {
+      setArchivingType(null);
+    }
+  }
+
+  const primaryExpiry = selectedRecord ? earliestExpiry(selectedRecord, today) : null;
+
+  return (
+    <>
+      <PageHeader
+        eyebrow="People compliance"
+        title="UK sponsorship"
+        description="Manage sponsorship details and evidence for UK-based workforce members. Date alerts are calculated against your organization time zone."
+        action={<Button variant="secondary" leading={<RefreshCw size={14} />} onClick={() => void load(true)} disabled={loading}>Refresh records</Button>}
+      />
+
+      {notice ? <div className={noticeIsError ? "form-error" : "info-callout"} role={noticeIsError ? "alert" : "status"} style={{ marginBottom: 14 }}>{notice}</div> : null}
+      {error ? <div className="form-error" role="alert" style={{ marginBottom: 14 }}>{error} <Button size="sm" variant="ghost" onClick={() => void load()}>Retry</Button></div> : null}
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 16 }}>
+        <Panel><div style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="state-icon"><ShieldCheck size={18} /></span><div><p className="table-secondary">UK workforce</p><strong style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{metrics.total}</strong></div></div></Panel>
+        <Panel><div style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="state-icon"><ShieldAlert size={18} /></span><div><p className="table-secondary">Expired documents</p><strong style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{metrics.expired}</strong></div></div></Panel>
+        <Panel><div style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="state-icon"><CalendarClock size={18} /></span><div><p className="table-secondary">Due within 30 days</p><strong style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{metrics.dueSoon}</strong></div></div></Panel>
+        <Panel><div style={{ display: "flex", alignItems: "center", gap: 10 }}><span className="state-icon"><AlertTriangle size={18} /></span><div><p className="table-secondary">Needs review</p><strong style={{ fontSize: 24, fontVariantNumeric: "tabular-nums" }}>{metrics.needsReview}</strong></div></div></Panel>
+      </div>
+
+      <Panel>
+        <PanelHeading
+          title="Sponsorship records"
+          description="All UK workforce profiles are included, including inactive profiles awaiting evidence or invitation retry."
+        />
+        <div className="toolbar">
+          <div className="toolbar-left">
+            <label className="search-field"><Search size={15} /><input aria-label="Search UK sponsorship records" placeholder="Search name, employee code, email…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+            <select className="filter-select" aria-label="Filter sponsorship records" value={filter} onChange={(event) => setFilter(event.target.value as FilterKey)}>
+              <option value="ALL">All records</option>
+              <option value="EXPIRING">Expiring within 90 days</option>
+              <option value="EXPIRED">Expired</option>
+              <option value="MISSING">Needs review</option>
+            </select>
+          </div>
+          <div className="toolbar-right"><span style={{ color: "var(--muted)", fontSize: 11 }}>{loading ? "Loading…" : filteredRecords.length + " of " + records.length + " people"}</span></div>
+        </div>
+
+        {loading && !records.length ? <div className="loading-state">Loading UK sponsorship records…</div> : null}
+        {!loading && !error && records.length === 0 ? (
+          <div className="empty-state"><div className="state-icon"><FileCheck2 size={19} /></div><h3>No UK workforce members found</h3><p>Employees whose country is set to United Kingdom, UK, or GB will appear here.</p></div>
+        ) : null}
+        {!loading && records.length > 0 && filteredRecords.length === 0 ? (
+          <div className="empty-state"><div className="state-icon"><Search size={18} /></div><h3>No matching sponsorship records</h3><p>Change the search text or selected filter.</p></div>
+        ) : null}
+
+        {filteredRecords.length > 0 ? (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead><tr><th>Employee</th><th>Passport expiry</th><th>Visa expiry</th><th>Key evidence</th><th>Review status</th><th><span className="sr-only">Actions</span></th></tr></thead>
+              <tbody>
+                {filteredRecords.map((record) => {
+                  const passportState = expiryState(record.passport_expiry_date, today);
+                  const visaState = expiryState(record.visa_expiry_date, today);
+                  const missingDocs = missingCoreDocuments(record.documents);
+                  const review = recordNeedsReview(record, today);
+                  return (
+                    <tr key={record.id}>
+                      <td>
+                        <span className="table-primary">{record.first_name} {record.last_name}</span>
+                        <span className="table-secondary">{record.employee_code} · {record.email}</span>
+                        <span className="table-secondary">{record.designation || "No designation"} · {record.employment_status.toLowerCase()}</span>
+                      </td>
+                      <td><span className="table-primary">{displayDate(record.passport_expiry_date)}</span><span className="table-secondary">{passportState.label}</span></td>
+                      <td><span className="table-primary">{displayDate(record.visa_expiry_date)}</span><span className="table-secondary">{visaState.label}</span></td>
+                      <td><span className="table-primary">{5 - missingDocs} / 5 key files</span><span className="table-secondary">{record.documents.length} current files in total</span></td>
+                      <td><StatusPill label={review ? "Needs review" : "Dates on file"} tone={review ? "warning" : "success"} /></td>
+                      <td><Button size="sm" variant="secondary" onClick={() => void openRecord(record)}>Manage record</Button></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </Panel>
+
+      <Drawer
+        open={drawerOpen}
+        width="wide"
+        title={selectedRecord ? selectedRecord.first_name + " " + selectedRecord.last_name : "UK sponsorship record"}
+        description={selectedRecord ? selectedRecord.employee_code + " · " + selectedRecord.email : "Manage UK sponsorship metadata and evidence."}
+        onClose={() => { if (!saving && !archivingType) setDrawerOpen(false); }}
+        footer={<><Button variant="secondary" disabled={saving || Boolean(archivingType)} onClick={() => setDrawerOpen(false)}>Close</Button><Button variant="primary" busy={saving} disabled={!canUpdate || detailLoading || Boolean(archivingType)} onClick={() => document.querySelector<HTMLFormElement>("#uk-sponsorship-form")?.requestSubmit()}>Save sponsorship record</Button></>}
+      >
+        {detailLoading ? <div className="loading-state">Loading current sponsorship details…</div> : null}
+        {drawerError ? <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{drawerError}</div> : null}
+        {detail && selectedRecord ? (
+          <form id="uk-sponsorship-form" onSubmit={submitSponsorship}>
+            {!canUpdate ? <div className="info-callout" style={{ marginBottom: 14 }}>You have read-only access to this sponsorship record.</div> : null}
+            <div className="form-grid">
+              <Field label="Nationality" hint="Required for a sponsorship record.">
+                <TextInput value={nationality} onChange={(event) => setNationality(event.target.value)} maxLength={120} disabled={!canUpdate || saving} placeholder="Enter nationality" />
+              </Field>
+              <Field label="Passport expiry date" hint="Leave blank when the date is not available.">
+                <TextInput type="date" value={passportExpiry} onChange={(event) => setPassportExpiry(event.target.value)} disabled={!canUpdate || saving} />
+              </Field>
+              <Field label="Visa expiry date" hint="Leave blank when the date is not available.">
+                <TextInput type="date" value={visaExpiry} onChange={(event) => setVisaExpiry(event.target.value)} disabled={!canUpdate || saving} />
+              </Field>
+            </div>
+
+            <div style={{ marginTop: 20, marginBottom: 12 }}>
+              <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700 }}>Evidence files</h3>
+              <p className="table-secondary" style={{ marginTop: 4 }}>Replacing a file creates a new version. Archiving removes it from the current record but retains the existing document history.</p>
+            </div>
+
+            <div style={{ display: "grid", gap: 12 }}>
+              {DOCUMENT_FIELDS.map((definition) => {
+                const existing = detail.documents.find((document) => document.type === definition.type);
+                const selectedFile = files[definition.field];
+                return (
+                  <section key={definition.type} style={{ padding: 12, border: "1px solid var(--border)", borderRadius: 12, background: "var(--surface)" }}>
+                    <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                      <div style={{ minWidth: 0 }}>
+                        <strong style={{ display: "block", fontSize: 12 }}>{definition.label}{definition.core ? " · key evidence slot" : " · optional"}</strong>
+                        <span className="table-secondary">{definition.hint}</span>
+                      </div>
+                      {existing ? <StatusPill label={"Version " + existing.version_number + " on file"} tone="success" /> : <StatusPill label="No current file" tone="muted" />}
+                    </div>
+                    {existing ? (
+                      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 9 }}>
+                        <FileText size={14} />
+                        <span className="table-secondary" style={{ flex: "1 1 220px" }}>{existing.file_name} · {displayDate(existing.uploaded_at.slice(0, 10))}</span>
+                        <a className="button button-sm button-ghost" href={"/api/backend" + existing.download_url}><Download size={13} /> Download</a>
+                        {canArchive ? <Button size="sm" variant="ghost" disabled={Boolean(archivingType) || saving} type="button" onClick={() => void archiveDocument(definition.type, definition.label)} leading={<Trash2 size={13} />}>{archivingType === definition.type ? "Archiving…" : "Archive"}</Button> : null}
+                      </div>
+                    ) : null}
+                    <Field label={existing ? "Replace current file" : "Upload file"} hint="PDF, JPEG, PNG, WebP, or UTF-8 text. Maximum 10 MB per file.">
+                      <TextInput
+                        type="file"
+                        accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain"
+                        disabled={!canUpdate || saving || Boolean(archivingType)}
+                        onChange={(event) => setFiles((current) => ({ ...current, [definition.field]: event.target.files?.[0] ?? null }))}
+                      />
+                    </Field>
+                    {selectedFile ? <span className="table-secondary" style={{ display: "block", marginTop: 5 }}>Selected: {selectedFile.name}</span> : null}
+                  </section>
+                );
+              })}
+            </div>
+            {primaryExpiry ? <div className="info-callout" style={{ marginTop: 14 }}><CalendarClock size={15} /> Nearest recorded expiry: {primaryExpiry.label.toLowerCase()} on {displayDate(primaryExpiry.date)}.</div> : null}
+            <div className="info-callout" style={{ marginTop: 14 }}><CheckCircle2 size={15} /> Expiry states are operational reminders, not a legal assessment of immigration or right-to-work status.</div>
+          </form>
+        ) : null}
+      </Drawer>
+    </>
+  );
+}

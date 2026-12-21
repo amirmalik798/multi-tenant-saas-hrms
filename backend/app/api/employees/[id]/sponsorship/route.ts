@@ -68,8 +68,28 @@ export async function GET(_request: Request, context: RouteContext) {
     const result = await pool.query(
       `SELECT
          s.nationality,
-         s.passport_expiry_date::text,
-         s.visa_expiry_date::text,
+         COALESCE(
+           s.passport_expiry_date,
+           (
+             SELECT MAX(passport_document.effective_to)
+             FROM public.employee_documents AS passport_document
+             WHERE passport_document.organization_id = e.organization_id
+               AND passport_document.employee_id = e.id
+               AND passport_document.document_type = 'UK_PASSPORT'
+               AND passport_document.is_current IS TRUE
+           )
+         )::text AS passport_expiry_date,
+         COALESCE(
+           s.visa_expiry_date,
+           (
+             SELECT MAX(visa_document.effective_to)
+             FROM public.employee_documents AS visa_document
+             WHERE visa_document.organization_id = e.organization_id
+               AND visa_document.employee_id = e.id
+               AND visa_document.document_type = 'UK_VISA'
+               AND visa_document.is_current IS TRUE
+           )
+         )::text AS visa_expiry_date,
          s.updated_at,
          d.document_type,
          d.original_filename,

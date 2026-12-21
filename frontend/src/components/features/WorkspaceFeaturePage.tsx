@@ -1,6 +1,7 @@
 "use client";
 
 import { WorkforceWorkspace } from "@/features/workforce/WorkforceWorkspace";
+import { UkSponsorshipWorkspace } from "@/features/workforce/UkSponsorshipWorkspace";
 import { DepartmentsWorkspace } from "@/features/departments/DepartmentsWorkspace";
 import { WorkspaceDashboard } from "@/components/features/WorkspaceDashboard";
 import { ResourceWorkspace } from "@/components/features/ResourceWorkspace";
@@ -32,6 +33,7 @@ export function WorkspaceFeaturePage({ role, segments }: { role: WorkspaceRole; 
 
   if (pageKey === "dashboard") return <WorkspaceDashboard role={role} />;
   if (pageKey === "employees" || pageKey === "team") return <WorkforceWorkspace />;
+  if (pageKey === "uk-sponsorship") return <UkSponsorshipWorkspace />;
   if (pageKey === "departments") return <DepartmentsWorkspace />;
   if (pageKey === "invitations") return <InvitationsWorkspace />;
   if (pageKey === "organization-chart") return <OrganizationChartWorkspace />;

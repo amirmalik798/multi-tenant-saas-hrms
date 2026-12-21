@@ -1,6 +1,6 @@
 import { connection, NextResponse } from "next/server";
 import { pool } from "../../../../lib/db";
-import { getTenantPermissionActor } from "../../../../lib/permissions";
+import { getTenantPermissionActor, hasTenantPermission } from "../../../../lib/permissions";
 import { organizationIsActive } from "../../../../lib/schedule-utils";
 
 function json(body: unknown, status = 200) {
@@ -131,6 +131,37 @@ export async function GET(request: Request) {
       }
     }
 
+    let ukSponsorshipExpiryCount = 0;
+    const canViewUkSponsorship = isOrganizationAdmin ||
+      (isHrManager && (hasTenantPermission(actor, "employee.view") || hasTenantPermission(actor, "employee.update")));
+    if (canViewUkSponsorship && !selfScope) {
+      try {
+        const expiryResult = await pool.query(
+          "SELECT COUNT(DISTINCT e.id)::int AS count " +
+          "FROM public.employees AS e " +
+          "LEFT JOIN public.employee_uk_sponsorship AS s ON s.organization_id = e.organization_id AND s.employee_id = e.id " +
+          "LEFT JOIN LATERAL (" +
+          "  SELECT MAX(d.effective_to) FILTER (WHERE d.document_type = 'UK_PASSPORT') AS passport_expiry_date, " +
+          "         MAX(d.effective_to) FILTER (WHERE d.document_type = 'UK_VISA') AS visa_expiry_date " +
+          "  FROM public.employee_documents AS d " +
+          "  WHERE d.organization_id = e.organization_id AND d.employee_id = e.id " +
+          "    AND d.is_current IS TRUE AND d.document_type IN ('UK_PASSPORT', 'UK_VISA')" +
+          ") AS document_expiry ON TRUE " +
+          "CROSS JOIN LATERAL (" +
+          "  SELECT (NOW() AT TIME ZONE COALESCE((SELECT NULLIF(os.time_zone, '') FROM public.organization_settings AS os WHERE os.organization_id = $1::uuid), 'Africa/Kigali'))::date AS today" +
+          ") AS organization_clock " +
+          "WHERE e.organization_id = $1::uuid " +
+          "  AND LOWER(BTRIM(e.country)) IN ('united kingdom', 'uk', 'gb') " +
+          "  AND (COALESCE(s.passport_expiry_date, document_expiry.passport_expiry_date) <= organization_clock.today + 90 " +
+          "    OR COALESCE(s.visa_expiry_date, document_expiry.visa_expiry_date) <= organization_clock.today + 90)",
+          [actor.organizationId],
+        );
+        ukSponsorshipExpiryCount = Number(expiryResult.rows[0]?.count ?? 0);
+      } catch (error) {
+        // Sponsorship alerts remain optional until the UK sponsorship migration is applied.
+        console.warn("UK sponsorship expiry alert unavailable:", error);
+      }
+    }
     const corrections = Number(correctionResult.rows[0]?.count ?? 0);
     const overtime = Number(overtimeResult.rows[0]?.count ?? 0);
     const leave = Number(leaveResult.rows[0]?.count ?? 0);
@@ -138,6 +169,7 @@ export async function GET(request: Request) {
     const personalWorkforceView = selfScope && actor.kind === "ORGANIZATION_USER";
     const personalRequestsHref = isEmployee ? "/employee/requests" : isHrManager ? "/hr/requests" : "/dm/requests";
     const personalLeaveHref = isEmployee ? "/employee/leave" : isHrManager ? "/hr/modules/leave" : "/dm/leave";
+    if (ukSponsorshipExpiryCount > 0) alerts.push({ id: "uk-sponsorship-expiry", title: "UK passport or visa expired or due within 90 days", count: ukSponsorshipExpiryCount, href: isOrganizationAdmin ? "/org/uk-sponsorship" : "/hr/uk-sponsorship", tone: "warning" });
     if (corrections > 0) alerts.push({ id: "corrections", title: isEmployee || personalWorkforceView ? "Your correction requests awaiting review" : isOrganizationAdmin ? "Attendance corrections awaiting your review" : "Attendance corrections awaiting review", count: corrections, href: isEmployee ? "/employee/requests" : personalWorkforceView ? personalRequestsHref : isOrganizationAdmin ? "/org/attendance?section=corrections" : isHrManager ? "/hr/work-queue" : "/dm/reviews", tone: "warning" });
     if (overtime > 0) alerts.push({ id: "overtime", title: isEmployee || personalWorkforceView ? "Your overtime requests awaiting review" : isOrganizationAdmin ? "Overtime requests awaiting your review" : "Overtime requests awaiting review", count: overtime, href: isEmployee ? "/employee/requests" : personalWorkforceView ? personalRequestsHref : isOrganizationAdmin ? "/org/attendance?section=overtime" : isHrManager ? "/hr/work-queue" : "/dm/reviews", tone: "warning" });
     if (leave > 0) {

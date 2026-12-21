@@ -27,7 +27,7 @@ const item = (label: string, href: string, icon: LucideIcon, section: string, pe
 export const workspaceNavigation: Record<WorkspaceRole, NavGroup[]> = {
   ORGANIZATION_ADMIN: [
     { label: "Workspace", items: [item("Overview", "/org/dashboard", LayoutDashboard, "dashboard")] },
-    { label: "People", items: [item("Workforce", "/org/employees", Users, "employees", "employee.view"), item("Departments", "/org/departments", Building2, "departments", "department.view"), item("Organization chart", "/org/organization-chart", Network, "organization-chart"), item("Invitations", "/org/invitations", Mail, "invitations")] },
+    { label: "People", items: [item("Workforce", "/org/employees", Users, "employees", "employee.view"), item("UK sponsorship", "/org/uk-sponsorship", ShieldCheck, "uk-sponsorship", "employee.view"), item("Departments", "/org/departments", Building2, "departments", "department.view"), item("Organization chart", "/org/organization-chart", Network, "organization-chart"), item("Invitations", "/org/invitations", Mail, "invitations")] },
     { label: "Time & work", items: [item("Attendance", "/org/attendance", Clock3, "attendance"), item("Schedules", "/org/schedules", CalendarRange, "schedules"), item("Leave & holidays", "/org/leave", CalendarDays, "leave")] },
     { label: "Compensation", items: [item("Pay rates", "/org/pay-rates", Wallet, "pay-rates"), item("Payroll", "/org/payroll", CreditCard, "payroll")] },
     { label: "Insights & support", items: [item("Reports", "/org/reports", FileBarChart, "reports"), item("Messages", "/org/communications", Mail, "communications"), item("Support", "/org/support", HeartHandshake, "support")] },
@@ -35,7 +35,7 @@ export const workspaceNavigation: Record<WorkspaceRole, NavGroup[]> = {
   ],
   HR_MANAGER: [
     { label: "Workspace", items: [item("Overview", "/hr/dashboard", LayoutDashboard, "dashboard"), item("Review queue", "/hr/work-queue", ClipboardCheck, "work-queue")] },
-    { label: "People", items: [item("Workforce", "/hr/employees", Users, "employees", "employee.view"), item("Departments", "/hr/departments", Building2, "departments", "department.view"), item("Organization chart", "/hr/organization-chart", Network, "organization-chart"), item("Invitations", "/hr/invitations", Mail, "invitations", "invitation.view")] },
+    { label: "People", items: [item("Workforce", "/hr/employees", Users, "employees", "employee.view"), item("UK sponsorship", "/hr/uk-sponsorship", ShieldCheck, "uk-sponsorship", "employee.view"), item("Departments", "/hr/departments", Building2, "departments", "department.view"), item("Organization chart", "/hr/organization-chart", Network, "organization-chart"), item("Invitations", "/hr/invitations", Mail, "invitations", "invitation.view")] },
     { label: "Time & leave", items: [item("Attendance", "/hr/modules/attendance", Clock3, "attendance"), item("Schedules", "/hr/modules/time-schedules", CalendarRange, "schedules"), item("Leave & holidays", "/hr/modules/leave", CalendarDays, "leave")] },
     { label: "Pay & reporting", items: [item("Pay rates", "/hr/modules/pay-rates", Wallet, "pay-rates"), item("Salary payments", "/hr/modules/payroll", CreditCard, "payroll"), item("Reports", "/hr/reports", FileBarChart, "reports")] },
     { label: "Communication", items: [item("Messages", "/hr/communications", Mail, "communications")] },
@@ -60,6 +60,7 @@ export const workspaceNavigation: Record<WorkspaceRole, NavGroup[]> = {
 export const routePageMeta: Record<string, { title: string; description: string }> = {
   dashboard: { title: "Overview", description: "A clear view of what matters today." },
   employees: { title: "Workforce", description: "Find people, understand their role, and keep workforce records current." },
+  "uk-sponsorship": { title: "UK sponsorship", description: "Manage UK sponsorship evidence and monitor passport and visa expiry dates." },
   team: { title: "My team", description: "The people and departments within your management scope." },
   departments: { title: "Departments", description: "Understand team structure, ownership, and staffing." },
   "organization-chart": { title: "Organization chart", description: "Explore reporting lines and the structure of your organization." },
