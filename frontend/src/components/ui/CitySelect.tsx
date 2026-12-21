@@ -11,7 +11,6 @@ type CitySelectProps = {
   disabled?: boolean;
 };
 
-type CityDataModule = typeof import("@tansuasici/country-state-city");
 const cityCache = new Map<string, string[]>();
 const MAX_CITY_SUGGESTIONS = 30;
 
@@ -60,18 +59,43 @@ export function CitySelect({
 
     void (async () => {
       try {
-        // The location package and its large city dataset are loaded only
-        // after a country is selected. The package caches its decoded data.
-        const module = await import("@tansuasici/country-state-city") as CityDataModule;
-        const country = module.CountryStateCity.getCountryByIso2(countryCode);
-        if (!country) {
-          throw new Error("City suggestions are not available for this country.");
+        // GeoNames returns populated places for an ISO country code.
+        // Keep the request bounded and cache successful results per country.
+        const controller = new AbortController();
+        const timeout = window.setTimeout(() => controller.abort(), 15000);
+        let payload: unknown;
+
+        try {
+          const response = await fetch(
+            "https://secure.geonames.org/searchJSON?country=" +
+              encodeURIComponent(countryCode) +
+              "&featureClass=P&orderby=population&maxRows=1000&username=demo",
+            {
+              signal: controller.signal,
+              headers: { Accept: "application/json" },
+              cache: "no-store",
+            },
+          );
+
+          if (!response.ok) {
+            throw new Error("City service returned HTTP " + response.status + ".");
+          }
+          payload = await response.json();
+        } finally {
+          window.clearTimeout(timeout);
         }
 
-        const records = await module.CountryStateCity.getCitiesByCountryId(country.id);
-        const uniqueCities = new Map<string, string>();
+        const data = payload as {
+          geonames?: Array<{ name?: unknown; fcode?: unknown; population?: unknown }>;
+          status?: { message?: string };
+        };
 
-        for (const record of records) {
+        if (data.status?.message) {
+          throw new Error(data.status.message);
+        }
+
+        const uniqueCities = new Map<string, string>();
+        for (const record of data.geonames ?? []) {
           const name = typeof record.name === "string" ? record.name.trim() : "";
           const normalized = normalizeCityName(name);
           if (name && normalized && !uniqueCities.has(normalized)) {
@@ -87,12 +111,12 @@ export function CitySelect({
         if (!active) return;
         setCities(names);
         if (names.length === 0) {
-          setLoadError("No city suggestions are available for this country. You can enter a city manually.");
+          setLoadError("No city suggestions were returned for this country. You can enter a city manually.");
         }
       } catch (error) {
         if (!active) return;
         console.warn("Unable to load country city suggestions:", error);
-        setLoadError("City suggestions could not be loaded. You can enter a city manually.");
+        setLoadError("City suggestions are temporarily unavailable. You can enter a city manually.");
       } finally {
         if (active) setLoading(false);
       }
@@ -265,15 +289,15 @@ export function CitySelect({
           : loading
             ? "Loading the country's city list."
             : cities.length
-              ? "Search " + cities.length.toLocaleString() + " cities or enter a local place manually."
+              ? "Search " + cities.length.toLocaleString() + " populated places or enter a local place manually."
               : "Choose a country to load city suggestions. Manual entry is supported."}
-        {" City data: Countries States Cities Database (ODbL 1.0). "}
+        {" City suggestions powered by GeoNames. "}
         <a
-          href="https://github.com/dr5hn/countries-states-cities-database"
+          href="https://www.geonames.org/"
           target="_blank"
           rel="noreferrer"
           style={{ textDecoration: "underline", textUnderlineOffset: 2 }}
-          aria-label="Open city data source and attribution"
+          aria-label="Open GeoNames city data source"
         >
           Data source
         </a>
