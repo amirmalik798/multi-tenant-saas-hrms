@@ -1,10 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import {
-  CalendarClock, CheckCircle2, Download, FileCheck2,
-  FileText, Search, Trash2,
-} from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
 import { Field, TextInput } from "@/components/ui/Field";
@@ -12,6 +8,80 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel, PanelHeading } from "@/components/ui/Panel";
 import { apiRequest } from "@/lib/api-client";
 import { useWorkspace } from "@/components/layout/WorkspaceGate";
+
+type SponsorshipIconName =
+  | "calendar-clock"
+  | "check-circle"
+  | "download"
+  | "file-check"
+  | "file-text"
+  | "search"
+  | "trash";
+
+function SponsorshipIcon({ name, size = 16 }: { name: SponsorshipIconName; size?: number }) {
+  const common = {
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+  };
+
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      {...common}
+    >
+      {name === "search" ? (
+        <>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </>
+      ) : null}
+      {name === "file-check" ? (
+        <>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6M8 14l2.5 2.5L16 11" />
+        </>
+      ) : null}
+      {name === "file-text" ? (
+        <>
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <path d="M14 2v6h6M8 13h8M8 17h8" />
+        </>
+      ) : null}
+      {name === "download" ? (
+        <>
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <path d="m7 10 5 5 5-5M12 15V3" />
+        </>
+      ) : null}
+      {name === "trash" ? (
+        <>
+          <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5" />
+        </>
+      ) : null}
+      {name === "calendar-clock" ? (
+        <>
+          <rect x="3" y="4" width="18" height="17" rx="2" />
+          <path d="M8 2v4M16 2v4M3 10h18" />
+          <circle cx="15" cy="15" r="3.2" />
+          <path d="M15 13.5V15l1.2.8" />
+        </>
+      ) : null}
+      {name === "check-circle" ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12 2.5 2.5L16.5 9" />
+        </>
+      ) : null}
+    </svg>
+  );
+}
 
 type DocumentType =
   | "UK_NATIONALITY_EVIDENCE"
@@ -350,7 +420,7 @@ export function UkSponsorshipWorkspace() {
         />
         <div className="toolbar">
           <div className="toolbar-left">
-            <label className="search-field"><Search size={15} /><input aria-label="Search UK sponsorship records" placeholder="Search name, employee code, email…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+            <label className="search-field"><SponsorshipIcon name="search" size={15} /><input aria-label="Search UK sponsorship records" placeholder="Search name, employee code, email…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
             <select className="filter-select" aria-label="Filter sponsorship records" value={filter} onChange={(event) => setFilter(event.target.value as FilterKey)}>
               <option value="ALL">All records</option>
               <option value="EXPIRING">Expiring within 90 days</option>
@@ -363,10 +433,10 @@ export function UkSponsorshipWorkspace() {
 
         {loading && !records.length ? <div className="loading-state">Loading UK sponsorship records…</div> : null}
         {!loading && !error && records.length === 0 ? (
-          <div className="empty-state"><div className="state-icon"><FileCheck2 size={19} /></div><h3>No UK workforce members found</h3><p>Employees whose country is set to United Kingdom, UK, or GB will appear here.</p></div>
+          <div className="empty-state"><div className="state-icon"><SponsorshipIcon name="file-check" size={19} /></div><h3>No UK workforce members found</h3><p>Employees whose country is set to United Kingdom, UK, or GB will appear here.</p></div>
         ) : null}
         {!loading && records.length > 0 && filteredRecords.length === 0 ? (
-          <div className="empty-state"><div className="state-icon"><Search size={18} /></div><h3>No matching sponsorship records</h3><p>Change the search text or selected filter.</p></div>
+          <div className="empty-state"><div className="state-icon"><SponsorshipIcon name="search" size={18} /></div><h3>No matching sponsorship records</h3><p>Change the search text or selected filter.</p></div>
         ) : null}
 
         {filteredRecords.length > 0 ? (
@@ -445,10 +515,10 @@ export function UkSponsorshipWorkspace() {
                     </div>
                     {existing ? (
                       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 9 }}>
-                        <FileText size={14} />
+                        <SponsorshipIcon name="file-text" size={14} />
                         <span className="table-secondary" style={{ flex: "1 1 220px" }}>{existing.file_name} · {displayDate(existing.uploaded_at.slice(0, 10))}</span>
-                        <a className="button button-sm button-ghost" href={"/api/backend" + existing.download_url}><Download size={13} /> Download</a>
-                        {canArchive ? <Button size="sm" variant="ghost" disabled={Boolean(archivingType) || saving} type="button" onClick={() => void archiveDocument(definition.type, definition.label)} leading={<Trash2 size={13} />}>{archivingType === definition.type ? "Archiving…" : "Archive"}</Button> : null}
+                        <a className="button button-sm button-ghost" href={"/api/backend" + existing.download_url}><SponsorshipIcon name="download" size={13} /> Download</a>
+                        {canArchive ? <Button size="sm" variant="ghost" disabled={Boolean(archivingType) || saving} type="button" onClick={() => void archiveDocument(definition.type, definition.label)} leading={<SponsorshipIcon name="trash" size={13} />}>{archivingType === definition.type ? "Archiving…" : "Archive"}</Button> : null}
                       </div>
                     ) : null}
                     <Field label={existing ? "Replace current file" : "Upload file"} hint="PDF, JPEG, PNG, WebP, or UTF-8 text. Maximum 10 MB per file.">
@@ -464,8 +534,8 @@ export function UkSponsorshipWorkspace() {
                 );
               })}
             </div>
-            {primaryExpiry ? <div className="info-callout" style={{ marginTop: 14 }}><CalendarClock size={15} /> Nearest recorded expiry: {primaryExpiry.label.toLowerCase()} on {displayDate(primaryExpiry.date)}.</div> : null}
-            <div className="info-callout" style={{ marginTop: 14 }}><CheckCircle2 size={15} /> Expiry states are operational reminders, not a legal assessment of immigration or right-to-work status.</div>
+            {primaryExpiry ? <div className="info-callout" style={{ marginTop: 14 }}><SponsorshipIcon name="calendar-clock" size={15} /> Nearest recorded expiry: {primaryExpiry.label.toLowerCase()} on {displayDate(primaryExpiry.date)}.</div> : null}
+            <div className="info-callout" style={{ marginTop: 14 }}><SponsorshipIcon name="check-circle" size={15} /> Expiry states are operational reminders, not a legal assessment of immigration or right-to-work status.</div>
           </form>
         ) : null}
       </Drawer>
