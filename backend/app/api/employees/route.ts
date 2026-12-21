@@ -870,23 +870,44 @@ export async function POST(request: Request) {
     }
 
     const emergencyContactPhoneDigits = emergencyContactPhone?.replace(/\D/g, "").length ?? 0;
+    const emergencyContactHasAnyValue = Boolean(
+      emergencyContactName ||
+      emergencyContactRelationship ||
+      emergencyContactPhone
+    );
+
+    // Emergency contact information is optional. When any part is supplied,
+    // require a valid name and phone number; relationship remains optional.
     if (
-      !emergencyContactName ||
-      emergencyContactName.length < 2 ||
-      emergencyContactName.length > 120 ||
-      !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(emergencyContactName) ||
-      !emergencyContactRelationship ||
-      emergencyContactRelationship.length < 2 ||
-      emergencyContactRelationship.length > 80 ||
-      !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(emergencyContactRelationship) ||
-      !emergencyContactPhone ||
-      emergencyContactPhone.length > 30 ||
-      !/^\+?[0-9][0-9\s().-]*$/.test(emergencyContactPhone) ||
-      emergencyContactPhoneDigits < 7 ||
-      emergencyContactPhoneDigits > 15
+      emergencyContactHasAnyValue &&
+      (
+        !emergencyContactName ||
+        emergencyContactName.length < 2 ||
+        emergencyContactName.length > 120 ||
+        !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(emergencyContactName) ||
+        !emergencyContactPhone ||
+        emergencyContactPhone.length > 30 ||
+        !/^\+?[0-9][0-9\s().-]*$/.test(emergencyContactPhone) ||
+        emergencyContactPhoneDigits < 7 ||
+        emergencyContactPhoneDigits > 15
+      )
     ) {
       return jsonResponse(
-        { message: "Enter a valid emergency contact name and relationship (2–120 and 2–80 characters), plus a phone number containing 7–15 digits. Names must contain letters and may include spaces, apostrophes, periods, or hyphens." },
+        { message: "Emergency contact is optional. If provided, enter a valid contact name (2–120 characters) and phone number (7–15 digits). Relationship is optional." },
+        400,
+      );
+    }
+
+    if (
+      emergencyContactRelationship &&
+      (
+        emergencyContactRelationship.length < 2 ||
+        emergencyContactRelationship.length > 80 ||
+        !/^[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(emergencyContactRelationship)
+      )
+    ) {
+      return jsonResponse(
+        { message: "Emergency contact relationship must be 2–80 characters and use letters, spaces, apostrophes, periods, or hyphens." },
         400,
       );
     }

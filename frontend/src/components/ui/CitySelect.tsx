@@ -275,25 +275,6 @@ export function CitySelect({
         </div>
       ) : null}
 
-      <p className="field-hint" style={{ marginTop: 5 }}>
-        {loadError
-          ? loadError
-          : loading
-            ? "Loading the country's city list."
-            : cities.length
-              ? "Search " + cities.length.toLocaleString() + " populated places or enter a local place manually."
-              : "Choose a country to load city suggestions. Manual entry is supported."}
-        {" City suggestions powered by CountriesNow. "}
-        <a
-          href="https://countriesnow.space/swagger-docs/"
-          target="_blank"
-          rel="noreferrer"
-          style={{ textDecoration: "underline", textUnderlineOffset: 2 }}
-          aria-label="Open CountriesNow city data API documentation"
-        >
-          Data source
-        </a>
-      </p>
     </div>
   );
 }
