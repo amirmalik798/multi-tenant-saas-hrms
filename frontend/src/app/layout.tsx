@@ -3,7 +3,7 @@ import "./globals.css";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: "Workforce | HRMS",
+  title: "HRMS",
   description: "A clear, connected workspace for people operations.",
 };
 

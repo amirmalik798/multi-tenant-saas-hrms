@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Activity, Bell, Building2, Check, ChevronDown, ChevronsLeft, ChevronsRight, KeyRound, LogOut, Menu, Moon, Search, Settings2, ShieldCheck, Sun, X } from "lucide-react";
+import { UsersRound, Bell, Building2, Check, ChevronDown, ChevronsLeft, ChevronsRight, KeyRound, LogOut, Menu, Moon, Search, Settings2, ShieldCheck, Sun, X } from "lucide-react";
 import { useWorkspace } from "@/components/layout/WorkspaceGate";
 import { workspaceNavigation, roleLabels, type NavItem } from "@/lib/workspace-config";
 import { apiRequest, pickArray, stringValue } from "@/lib/api-client";
@@ -129,8 +129,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     <div className="app-shell">
       <aside className={`sidebar ${collapsed ? "sidebar-collapsed" : ""} ${mobileOpen ? "sidebar-mobile-open" : ""}`}>
         <Link href={roleHome(user.role)} className="brand">
-          <span className="brand-mark"><Activity size={19} strokeWidth={2.3} /></span>
-          <span className="brand-copy"><span className="brand-name">HRMS</span><span className="brand-caption">Workforce platform</span></span>
+          <span className="brand-mark"><UsersRound size={19} strokeWidth={2.2} /></span>
+          <span className="brand-copy"><span className="brand-name">HRMS</span></span>
         </Link>
         <div className="sidebar-workspace" title={user.organizationName}>
           <OrganizationMark name={user.organizationName} />
