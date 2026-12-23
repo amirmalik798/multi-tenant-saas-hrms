@@ -314,8 +314,6 @@ export function UkSponsorshipWorkspace() {
   const [archivingType, setArchivingType] = useState<DocumentType | null>(null);
   const [drawerError, setDrawerError] = useState("");
   const [nationality, setNationality] = useState("");
-  const [passportExpiry, setPassportExpiry] = useState("");
-  const [visaExpiry, setVisaExpiry] = useState("");
   const [documentExpiryDates, setDocumentExpiryDates] = useState<Partial<Record<DocumentType, string>>>({});
   const [files, setFiles] = useState<Record<DocumentField, File | null>>(EMPTY_FILES);
   const requestId = useRef(0);
@@ -376,13 +374,18 @@ export function UkSponsorshipWorkspace() {
     };
     setDetail(sponsorship);
     setNationality(sponsorship.nationality ?? "");
-    setPassportExpiry(sponsorship.passport_expiry_date ?? "");
-    setVisaExpiry(sponsorship.visa_expiry_date ?? "");
-    setDocumentExpiryDates(Object.fromEntries(
+    const initialDocumentExpiryDates = Object.fromEntries(
       sponsorship.documents
         .filter((document) => document.effective_to)
         .map((document) => [document.type, document.effective_to!.slice(0, 10)]),
-    ));
+    ) as Partial<Record<DocumentType, string>>;
+    if (!initialDocumentExpiryDates.UK_PASSPORT && sponsorship.passport_expiry_date) {
+      initialDocumentExpiryDates.UK_PASSPORT = sponsorship.passport_expiry_date.slice(0, 10);
+    }
+    if (!initialDocumentExpiryDates.UK_VISA && sponsorship.visa_expiry_date) {
+      initialDocumentExpiryDates.UK_VISA = sponsorship.visa_expiry_date.slice(0, 10);
+    }
+    setDocumentExpiryDates(initialDocumentExpiryDates);
     setFiles(EMPTY_FILES);
   }
 
@@ -418,15 +421,12 @@ export function UkSponsorshipWorkspace() {
     try {
       const body = new FormData();
       body.set("nationality", nationality.trim());
+      const passportExpiry = documentExpiryDates.UK_PASSPORT ?? "";
+      const visaExpiry = documentExpiryDates.UK_VISA ?? "";
       body.set("passport_expiry_date", passportExpiry);
       body.set("visa_expiry_date", visaExpiry);
       for (const definition of DOCUMENT_FIELDS) {
-        const expiryValue = definition.type === "UK_PASSPORT"
-          ? passportExpiry
-          : definition.type === "UK_VISA"
-            ? visaExpiry
-            : documentExpiryDates[definition.type] ?? "";
-        body.set("expiry_date_" + definition.type, expiryValue);
+        body.set("expiry_date_" + definition.type, documentExpiryDates[definition.type] ?? "");
       }
       for (const field of DOCUMENT_FIELDS) {
         const file = files[field.field];
@@ -558,12 +558,6 @@ export function UkSponsorshipWorkspace() {
               <Field label="Nationality" hint="Required for a sponsorship record.">
                 <TextInput value={nationality} onChange={(event) => setNationality(event.target.value)} maxLength={120} disabled={!canUpdate || saving} placeholder="Enter nationality" />
               </Field>
-              <Field label="Passport expiry date" hint="Leave blank when the date is not available.">
-                <TextInput type="date" value={passportExpiry} onChange={(event) => setPassportExpiry(event.target.value)} disabled={!canUpdate || saving} />
-              </Field>
-              <Field label="Visa expiry date" hint="Leave blank when the date is not available.">
-                <TextInput type="date" value={visaExpiry} onChange={(event) => setVisaExpiry(event.target.value)} disabled={!canUpdate || saving} />
-              </Field>
             </div>
 
             <div style={{ marginTop: 20, marginBottom: 12 }}>
@@ -590,16 +584,11 @@ export function UkSponsorshipWorkspace() {
                     >
                       <TextInput
                         type="date"
-                        value={documentExpiryDates[definition.type] ?? (
-                          definition.type === "UK_PASSPORT" ? passportExpiry :
-                          definition.type === "UK_VISA" ? visaExpiry : ""
-                        )}
+                        value={documentExpiryDates[definition.type] ?? ""}
                         disabled={!canUpdate || saving || Boolean(archivingType)}
                         onChange={(event) => {
                           const nextValue = event.target.value;
                           setDocumentExpiryDates((current) => ({ ...current, [definition.type]: nextValue }));
-                          if (definition.type === "UK_PASSPORT") setPassportExpiry(nextValue);
-                          if (definition.type === "UK_VISA") setVisaExpiry(nextValue);
                         }}
                       />
                     </Field>
