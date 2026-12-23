@@ -30,7 +30,12 @@ Each recipient gets a direct link to the relevant Organization Admin or HR Manag
 Apply this migration to the HRMS PostgreSQL database after deploying the code:
 
 ```bash
-psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+psql \
+  -h "$DB_HOST" \
+  -p "${DB_PORT:-5432}" \
+  -U "$DB_USER" \
+  -d "$DB_NAME" \
+  -v ON_ERROR_STOP=1 \
   -f backend/scripts/migrations/20261223_create_uk_sponsorship_expiry_email_reminders.sql
 ```
 
