@@ -366,12 +366,17 @@ export async function POST(request: Request) {
           roleName: emailPayload.roleName,
           organizationName: emailPayload.organizationName,
         });
-      } catch {
+      } catch (emailError) {
         // Revoke the token if the email could not be sent.
-        // Never log the raw token or complete reset URL.
-        console.error(
-          "Password reset email delivery failed.",
-        );
+        // Never log the raw token, complete reset URL, or API key.
+        const deliveryError =
+          emailError instanceof Error
+            ? emailError.message.slice(0, 300)
+            : "Unknown email provider error";
+
+        console.error("Password reset email delivery failed:", {
+          error: deliveryError,
+        });
 
         try {
           await pool.query(
