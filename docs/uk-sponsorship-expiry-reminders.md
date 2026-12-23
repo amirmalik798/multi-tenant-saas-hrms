@@ -21,9 +21,11 @@ A reminder becomes eligible when the expiry date is within the next 30 days and 
 
 ## Recipients and privacy
 
-Emails are sent to active Organization Admin accounts and active HR Manager accounts that have the `employee.view` or `employee.update` permission in the same organization. Employee accounts, Department Managers, and platform-level accounts are not recipients. Sponsorship evidence is HR-only, so the email contains the employee name/code, document label, expiry date, and days remaining—not the file or its contents.
+Emails are sent to active Organization Admin accounts and active HR Manager accounts that have the `employee.view` or `employee.update` permission in the same organization. The affected employee also receives a separate, employee-facing reminder at the email address on their employee record when their employment status is `ACTIVE` and the address is valid. Department Managers and platform-level accounts are not recipients.
 
-Each recipient gets a direct link to the relevant Organization Admin or HR Manager UK sponsorship workspace when `FRONTEND_URL` or `APP_ORIGIN` is configured.
+The employee email identifies only that employee's own document type and recorded expiry date and asks them to contact HR or the Organization Admin. It does not include the document, its contents, or another employee's information. HR/Admin emails include the employee name/code, document label, expiry date, and days remaining—not the file or its contents.
+
+If the employee email address is the same as an Organization Admin or authorized HR Manager recipient, the system sends one reminder to that mailbox rather than two duplicate messages. HR/Admin recipients get a direct link to the relevant UK sponsorship workspace when `FRONTEND_URL` or `APP_ORIGIN` is configured.
 
 ## One-time database migration
 
