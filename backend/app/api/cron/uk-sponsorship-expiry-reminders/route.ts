@@ -281,7 +281,7 @@ export async function POST(request: Request) {
 
       if (
         employeeEmail &&
-        /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(employeeEmail) &&
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(employeeEmail) &&
         !recipients.some((recipient) => recipient.email === employeeEmail)
       ) {
         recipients.push({
