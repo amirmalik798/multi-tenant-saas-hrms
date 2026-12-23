@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# This file is bind-mounted into Linux; .gitattributes enforces LF endings.
 set -Eeuo pipefail
 
 : "${PGHOST:?PGHOST is required}"
