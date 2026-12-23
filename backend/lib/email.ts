@@ -253,6 +253,11 @@ async function sendResendEmail({
   if (typeof result.id !== "string" || !result.id) {
     throw new Error("Resend did not confirm email acceptance.");
   }
+
+  console.info("Resend accepted transactional email.", {
+    category,
+    emailId: result.id,
+  });
 }
 
 async function sendConfiguredEmail(
