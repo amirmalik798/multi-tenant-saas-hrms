@@ -118,7 +118,7 @@ function getResendConfiguration() {
     throw new Error("RESEND_API_KEY is not configured.");
   }
 
-  if (!fromEmail || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(fromEmail)) {
+  if (!fromEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fromEmail)) {
     throw new Error("MAIL_FROM_EMAIL must be a valid address on your verified Resend domain.");
   }
 
