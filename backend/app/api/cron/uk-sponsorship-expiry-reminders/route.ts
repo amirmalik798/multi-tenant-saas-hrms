@@ -244,7 +244,8 @@ async function getExpiringDocuments(organizationId: string | null): Promise<Expi
 }
 
 export async function POST(request: Request) {
-  const authorization = request.headers.get("authorization")?.trim() ?? "";
+  try {
+    const authorization = request.headers.get("authorization")?.trim() ?? "";
   let organizationId: string | null = null;
 
   if (authorization) {
@@ -283,7 +284,6 @@ export async function POST(request: Request) {
     organizationId = actor.organizationId;
   }
 
-  try {
     const expiringDocuments = await getExpiringDocuments(organizationId);
     const recipientCache = new Map<string, RecipientRow[]>();
     let sent = 0;
