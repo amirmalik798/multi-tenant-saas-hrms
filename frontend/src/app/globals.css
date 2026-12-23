@@ -5101,3 +5101,27 @@ body {
 .uk-sponsorship-remove{flex:0 0 auto;padding:5px 7px;border:0;background:transparent;color:var(--muted);font-size:10px;cursor:pointer}
 .uk-sponsorship-remove:hover{color:var(--danger,#d34b4b)}
 @media(max-width:620px){.uk-sponsorship-section{padding:12px}.uk-sponsorship-document{grid-template-columns:minmax(0,1fr)}.uk-sponsorship-document-copy,.uk-sponsorship-document>.field,.uk-sponsorship-file-actions{grid-column:1/-1}.uk-sponsorship-file-actions{width:100%}.uk-sponsorship-file-control{min-width:0}}
+
+/* Organization setup/settings uses its own scroll region so the workspace
+   header stays available while every settings section remains reachable. */
+.main-region-settings {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+.main-region-settings > .topbar {
+  flex: 0 0 auto;
+}
+.main-region-settings > .page-content {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-gutter: stable;
+  -webkit-overflow-scrolling: touch;
+}
+
