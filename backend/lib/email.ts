@@ -573,7 +573,7 @@ export async function sendUkSponsorshipDocumentExpiryReminderEmail({
       workspaceUrl ? `Open UK sponsorship records: ${workspaceUrl}` : "Open the UK sponsorship workspace in HRMS to review this record.",
       "",
       "This is an automated compliance reminder. The underlying document is stored in the HR-only sponsorship record.",
-    ].join("\\n"),
+    ].join("\n"),
     html: `
       <div style="margin:0;padding:28px 12px;background:#080d15;font-family:Arial,Helvetica,sans-serif;color:#e8eef7;line-height:1.6">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;border-collapse:separate;border-spacing:0">
@@ -590,10 +590,10 @@ export async function sendUkSponsorshipDocumentExpiryReminderEmail({
             <div style="padding:16px;border:1px solid #29384b;border-radius:12px;background:#0b121d">
               <div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Document requiring review</div>
               <div style="margin-top:5px;font-size:17px;font-weight:800;color:#f8fbff">${safeDocumentLabel}</div>
-              <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:16px">
-                <div><div style="font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Employee</div><div style="font-size:13px;color:#d4deeb">${safeEmployeeName} · ${safeEmployeeCode}</div></div>
-                <div><div style="font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Expires on</div><div style="font-size:13px;font-weight:700;color:#f0c77e">${safeExpiryText}</div></div>
-              </div>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:12px"><tr>
+                <td valign="top" style="padding-right:12px"><div style="font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Employee</div><div style="font-size:13px;color:#d4deeb">${safeEmployeeName} · ${safeEmployeeCode}</div></td>
+                <td valign="top"><div style="font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Expires on</div><div style="font-size:13px;font-weight:700;color:#f0c77e">${safeExpiryText}</div></td>
+              </tr></table>
             </div>
             <p style="margin:18px 0 0;font-size:14px;color:#f0c77e;font-weight:700">${timeText} remaining.</p>
             <p style="margin:12px 0 0;font-size:14px;color:#9aa9bb">Please review the current evidence and arrange an updated document before it expires. If a replacement has already been uploaded, confirm that its expiry date is recorded in HRMS.</p>
