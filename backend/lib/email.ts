@@ -620,7 +620,7 @@ export async function sendUkSponsorshipEmployeeDocumentExpiryReminderEmail({
   const parsedExpiry = new Date(`${normalizedExpiryDate}T00:00:00.000Z`);
   if (
     Number.isNaN(parsedExpiry.getTime()) ||
-    !/^\\d{4}-\\d{2}-\\d{2}$/.test(normalizedExpiryDate) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(normalizedExpiryDate) ||
     parsedExpiry.toISOString().slice(0, 10) !== normalizedExpiryDate
   ) {
     throw new Error("UK sponsorship employee reminder contains an invalid expiry date.");
@@ -650,7 +650,7 @@ export async function sendUkSponsorshipEmployeeDocumentExpiryReminderEmail({
       "Please contact your HR team or Organization Admin as soon as possible to arrange the required update or replacement.",
       "",
       "This reminder refers to the expiry date recorded in HRMS. It does not include or attach your document.",
-    ].join("\\n"),
+    ].join("\n"),
     html: `
       <div style="margin:0;padding:28px 12px;background:#080d15;font-family:Arial,Helvetica,sans-serif;color:#e8eef7;line-height:1.6">
         <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;border-collapse:separate;border-spacing:0">
