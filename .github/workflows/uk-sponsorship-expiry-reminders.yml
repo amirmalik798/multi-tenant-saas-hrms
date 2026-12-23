@@ -1,0 +1,43 @@
+name: UK sponsorship document expiry reminders
+
+on:
+  schedule:
+    - cron: "15 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uk-sponsorship-expiry-reminders
+  cancel-in-progress: false
+
+jobs:
+  send-reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Invoke the protected HRMS reminder endpoint
+        env:
+          BACKEND_BASE_URL: ${{ secrets.BACKEND_BASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${BACKEND_BASE_URL}" || -z "${CRON_SECRET}" ]]; then
+            echo "BACKEND_BASE_URL and CRON_SECRET repository secrets must be configured."
+            exit 1
+          fi
+
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+
+          http_status="$(curl             --silent             --show-error             --output "$response_file"             --write-out "%{http_code}"             --request POST             "${BACKEND_BASE_URL%/}/api/cron/uk-sponsorship-expiry-reminders"             --header "Authorization: Bearer ${CRON_SECRET}"             --header "Accept: application/json")"
+
+          cat "$response_file"
+
+          if [[ "$http_status" -lt 200 || "$http_status" -ge 300 ]]; then
+            echo "UK sponsorship expiry reminder job failed with HTTP ${http_status}."
+            exit 1
+          fi
