@@ -46,7 +46,6 @@ type UkSponsorshipDocumentExpiryReminderEmail = {
   employeeCode: string;
   documentLabel: string;
   expiryDate: string;
-  daysUntilExpiry: number;
   workspaceUrl?: string | null;
   idempotencyKey: string;
 };
@@ -521,7 +520,6 @@ export async function sendUkSponsorshipDocumentExpiryReminderEmail({
   employeeCode,
   documentLabel,
   expiryDate,
-  daysUntilExpiry,
   workspaceUrl,
   idempotencyKey,
 }: UkSponsorshipDocumentExpiryReminderEmail): Promise<void> {
@@ -529,9 +527,6 @@ export async function sendUkSponsorshipDocumentExpiryReminderEmail({
   if (
     Number.isNaN(parsedExpiry.getTime()) ||
     !/^\\d{4}-\\d{2}-\\d{2}$/.test(expiryDate.slice(0, 10)) ||
-    !Number.isInteger(daysUntilExpiry) ||
-    daysUntilExpiry < 1 ||
-    daysUntilExpiry > 30
   ) {
     throw new Error("UK sponsorship expiry reminder contains invalid date metadata.");
   }
@@ -548,8 +543,7 @@ export async function sendUkSponsorshipDocumentExpiryReminderEmail({
   const safeDocumentLabel = escapeHtml(documentLabel);
   const safeExpiryText = escapeHtml(expiryText);
   const safeWorkspaceUrl = workspaceUrl ? escapeHtml(workspaceUrl) : null;
-  const timeText = daysUntilExpiry === 1 ? "1 day" : `${daysUntilExpiry} days`;
-  const subject = `UK sponsorship action: ${documentLabel} expires in ${daysUntilExpiry} days`;
+  const subject = `UK sponsorship action: ${documentLabel} expires on ${expiryText}`;
 
   const actionMarkup = safeWorkspaceUrl
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 18px"><tr><td align="center" bgcolor="#75c7ff" style="border-radius:10px"><a href="${safeWorkspaceUrl}" style="display:inline-block;padding:13px 22px;border:1px solid #75c7ff;border-radius:10px;color:#07111d;text-decoration:none;font-size:14px;font-weight:800">Open UK sponsorship&nbsp; →</a></td></tr></table>`
@@ -567,7 +561,6 @@ export async function sendUkSponsorshipDocumentExpiryReminderEmail({
       `Employee code: ${employeeCode}`,
       `Document: ${documentLabel}`,
       `Expiry date: ${expiryText}`,
-      `Time remaining: ${timeText}`,
       "",
       "Please review the current evidence and arrange an updated document before it expires. If a replacement has already been uploaded, confirm that its expiry date is recorded in HRMS.",
       workspaceUrl ? `Open UK sponsorship records: ${workspaceUrl}` : "Open the UK sponsorship workspace in HRMS to review this record.",
@@ -595,7 +588,6 @@ export async function sendUkSponsorshipDocumentExpiryReminderEmail({
                 <td valign="top"><div style="font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Expires on</div><div style="font-size:13px;font-weight:700;color:#f0c77e">${safeExpiryText}</div></td>
               </tr></table>
             </div>
-            <p style="margin:18px 0 0;font-size:14px;color:#f0c77e;font-weight:700">${timeText} remaining.</p>
             <p style="margin:12px 0 0;font-size:14px;color:#9aa9bb">Please review the current evidence and arrange an updated document before it expires. If a replacement has already been uploaded, confirm that its expiry date is recorded in HRMS.</p>
             ${actionMarkup}
             <p style="margin:16px 0 0;font-size:12px;color:#7f90a6">This reminder is sent to authorized Organization Admin and HR Manager accounts. The underlying evidence remains in the HR-only sponsorship record.</p>
