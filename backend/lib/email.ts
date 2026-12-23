@@ -36,6 +36,19 @@ type EmailRequest = {
   subject: string;
   text: string;
   html: string;
+  idempotencyKey?: string;
+};
+
+type UkSponsorshipDocumentExpiryReminderEmail = {
+  to: string;
+  organizationName: string;
+  employeeName: string;
+  employeeCode: string;
+  documentLabel: string;
+  expiryDate: string;
+  daysUntilExpiry: number;
+  workspaceUrl?: string | null;
+  idempotencyKey: string;
 };
 
 function escapeHtml(value: string): string {
@@ -192,6 +205,7 @@ async function sendResendEmail({
   subject,
   text,
   html,
+  idempotencyKey,
 }: EmailRequest): Promise<void> {
   const { apiKey, fromEmail, fromName } = getResendConfiguration();
   let response: Response;
@@ -202,6 +216,7 @@ async function sendResendEmail({
       headers: {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
+        ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
       },
       body: JSON.stringify({
         from: `${fromName} <${fromEmail}>`,
@@ -493,6 +508,99 @@ export async function sendPasswordChangedNotificationEmail({
             <p style="margin:20px 0 0;font-size:12px;color:#7f90a6">For your security, this notification never includes your password.</p>
           </td></tr>
           <tr><td style="padding:16px 8px 0;text-align:center;font-size:11px;line-height:1.7;color:#64758c">Sent by HRMS Platform · This is an automated account security email.</td></tr>
+        </table>
+      </div>
+    `,
+  });
+}
+
+export async function sendUkSponsorshipDocumentExpiryReminderEmail({
+  to,
+  organizationName,
+  employeeName,
+  employeeCode,
+  documentLabel,
+  expiryDate,
+  daysUntilExpiry,
+  workspaceUrl,
+  idempotencyKey,
+}: UkSponsorshipDocumentExpiryReminderEmail): Promise<void> {
+  const parsedExpiry = new Date(`${expiryDate.slice(0, 10)}T00:00:00.000Z`);
+  if (
+    Number.isNaN(parsedExpiry.getTime()) ||
+    !/^\\d{4}-\\d{2}-\\d{2}$/.test(expiryDate.slice(0, 10)) ||
+    !Number.isInteger(daysUntilExpiry) ||
+    daysUntilExpiry < 1 ||
+    daysUntilExpiry > 30
+  ) {
+    throw new Error("UK sponsorship expiry reminder contains invalid date metadata.");
+  }
+
+  const expiryText = new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(parsedExpiry);
+  const safeOrganizationName = escapeHtml(organizationName);
+  const safeEmployeeName = escapeHtml(employeeName);
+  const safeEmployeeCode = escapeHtml(employeeCode);
+  const safeDocumentLabel = escapeHtml(documentLabel);
+  const safeExpiryText = escapeHtml(expiryText);
+  const safeWorkspaceUrl = workspaceUrl ? escapeHtml(workspaceUrl) : null;
+  const timeText = daysUntilExpiry === 1 ? "1 day" : `${daysUntilExpiry} days`;
+  const subject = `UK sponsorship action: ${documentLabel} expires in ${daysUntilExpiry} days`;
+
+  const actionMarkup = safeWorkspaceUrl
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 18px"><tr><td align="center" bgcolor="#75c7ff" style="border-radius:10px"><a href="${safeWorkspaceUrl}" style="display:inline-block;padding:13px 22px;border:1px solid #75c7ff;border-radius:10px;color:#07111d;text-decoration:none;font-size:14px;font-weight:800">Open UK sponsorship&nbsp; →</a></td></tr></table>`
+    : "";
+
+  await sendConfiguredEmail({
+    category: "UK Sponsorship Document Expiry Reminder",
+    to,
+    subject,
+    idempotencyKey,
+    text: [
+      `A UK sponsorship document for ${employeeName} at ${organizationName} is approaching its recorded expiry date.`,
+      "",
+      `Employee: ${employeeName}`,
+      `Employee code: ${employeeCode}`,
+      `Document: ${documentLabel}`,
+      `Expiry date: ${expiryText}`,
+      `Time remaining: ${timeText}`,
+      "",
+      "Please review the current evidence and arrange an updated document before it expires. If a replacement has already been uploaded, confirm that its expiry date is recorded in HRMS.",
+      workspaceUrl ? `Open UK sponsorship records: ${workspaceUrl}` : "Open the UK sponsorship workspace in HRMS to review this record.",
+      "",
+      "This is an automated compliance reminder. The underlying document is stored in the HR-only sponsorship record.",
+    ].join("\\n"),
+    html: `
+      <div style="margin:0;padding:28px 12px;background:#080d15;font-family:Arial,Helvetica,sans-serif;color:#e8eef7;line-height:1.6">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;border-collapse:separate;border-spacing:0">
+          <tr><td style="padding:0 4px 16px">
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+              <td style="width:38px;height:38px;border-radius:12px;background:#75c7ff;color:#07111d;text-align:center;vertical-align:middle;font-size:19px;font-weight:900">H</td>
+              <td style="padding-left:11px"><div style="font-size:15px;font-weight:800;letter-spacing:.02em;color:#f8fbff">HRMS <span style="color:#75c7ff">Platform</span></div><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8394aa">People operations, thoughtfully connected</div></td>
+            </tr></table>
+          </td></tr>
+          <tr><td style="padding:30px 28px;background:#111a28;border:1px solid #29384b;border-radius:18px">
+            <div style="display:inline-block;padding:5px 9px;border:1px solid #9a7138;border-radius:999px;color:#f0c77e;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">UK sponsorship · expiry reminder</div>
+            <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">${safeDocumentLabel} expires soon.</h1>
+            <p style="margin:0 0 18px;font-size:15px;color:#c1ccda">A document in the UK sponsorship record for <strong style="color:#fff">${safeEmployeeName}</strong> at <strong style="color:#fff">${safeOrganizationName}</strong> is approaching its recorded expiry date.</p>
+            <div style="padding:16px;border:1px solid #29384b;border-radius:12px;background:#0b121d">
+              <div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Document requiring review</div>
+              <div style="margin-top:5px;font-size:17px;font-weight:800;color:#f8fbff">${safeDocumentLabel}</div>
+              <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:16px">
+                <div><div style="font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Employee</div><div style="font-size:13px;color:#d4deeb">${safeEmployeeName} · ${safeEmployeeCode}</div></div>
+                <div><div style="font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Expires on</div><div style="font-size:13px;font-weight:700;color:#f0c77e">${safeExpiryText}</div></div>
+              </div>
+            </div>
+            <p style="margin:18px 0 0;font-size:14px;color:#f0c77e;font-weight:700">${timeText} remaining.</p>
+            <p style="margin:12px 0 0;font-size:14px;color:#9aa9bb">Please review the current evidence and arrange an updated document before it expires. If a replacement has already been uploaded, confirm that its expiry date is recorded in HRMS.</p>
+            ${actionMarkup}
+            <p style="margin:16px 0 0;font-size:12px;color:#7f90a6">This reminder is sent to authorized Organization Admin and HR Manager accounts. The underlying evidence remains in the HR-only sponsorship record.</p>
+          </td></tr>
+          <tr><td style="padding:16px 8px 0;text-align:center;font-size:11px;line-height:1.7;color:#64758c">Sent by HRMS Platform · Automated compliance reminder.</td></tr>
         </table>
       </div>
     `,
