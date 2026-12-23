@@ -59,6 +59,8 @@ The migration creates `public.employee_uk_sponsorship_expiry_email_reminders`, a
 
 The GitHub Actions workflow `.github/workflows/uk-sponsorship-expiry-reminders.yml` invokes the protected endpoint daily at 07:15 UTC. It also supports manual execution through **Actions → UK sponsorship document expiry reminders → Run workflow**.
 
+Organization Admins and HR Managers with `employee.view` or `employee.update` can also select **Run expiry reminders** from the UK Sponsorship page. This manual action processes only the signed-in user's organization and sends every eligible reminder that has not already been sent successfully, including failed reminders that are ready to retry. It uses the same 30-day eligibility window, recipient rules, delivery ledger, and duplicate protection as the scheduled job. The page displays aggregate counts after the run. The manual action uses the signed-in workspace session and same-origin request protection; it does not expose or require the cron secret in the browser.
+
 ## Delivery and duplicate protection
 
 - The endpoint requires an `Authorization: Bearer` token and compares the secret in constant time.
