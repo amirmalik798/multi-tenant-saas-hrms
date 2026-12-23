@@ -828,11 +828,11 @@ export async function POST(
 
       // Determine the configured provider for accurate error reporting
       // and history metadata. The email service validates EMAIL_MODE.
-      const emailMode = process.env.EMAIL_MODE?.trim().toLowerCase();
+      const emailMode = process.env.EMAIL_MODE?.trim().toLowerCase() || "resend";
 
       const emailProvider =
-        emailMode === "live"
-          ? "Google Apps Script"
+        emailMode === "resend"
+          ? "Resend"
           : emailMode === "sandbox"
             ? "Mailtrap Sandbox"
             : "configured email provider";
@@ -906,8 +906,8 @@ export async function POST(
                 workflow: "employee_invitation_creation",
                 invitation_id: invitationResult.rows[0].id,
                 trigger:
-                  emailMode === "live"
-                    ? "google_apps_script_delivery_failed"
+                  emailMode === "resend"
+                    ? "resend_delivery_failed"
                     : emailMode === "sandbox"
                       ? "mailtrap_sandbox_delivery_failed"
                       : "email_delivery_failed",
@@ -952,7 +952,7 @@ export async function POST(
           status: "ok",
           message: "Employee invitation created and sent successfully",
           emailSent: true,
-          emailMode: emailMode === "live" ? "live" : "sandbox",
+          emailMode: emailMode === "resend" ? "resend" : "sandbox",
           invitation: invitationResult.rows[0],
           invitationUrl: invitationUrl.toString(),
         },
