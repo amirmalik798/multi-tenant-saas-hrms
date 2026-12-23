@@ -49,10 +49,11 @@ Requirements: Node.js 22+ and npm 10+.
 
 1. Install packages: `npm install`.
 2. Copy `.env.example` to `.env.local`.
-3. Set `BACKEND_ORIGIN` to the existing backend origin (default: `http://localhost:3000`).
-4. In the backend environment, configure `APP_ORIGIN` (or an exact allowed-origin setting such as `FRONTEND_URL` / `APP_ALLOWED_ORIGINS`) to the frontend public origin, for example `http://localhost:3001`. The backend rejects unsafe requests unless the browser origin is explicitly allowed.
-5. Start the backend and then run `npm run dev`.
-6. Open `http://localhost:3001`.
+3. Keep `BACKEND_ORIGIN=http://localhost:3000` for local development.
+4. In the backend environment, set both `APP_ORIGIN` and `FRONTEND_URL` to `http://localhost:3001`. The backend validates this exact browser origin for state-changing requests.
+5. In a terminal from `backend/`, run `npm run dev` (listens on `localhost:3000`).
+6. In a second terminal from `frontend/`, run `npm run dev` (listens on `localhost:3001`).
+7. Open `http://localhost:3001`.
 
 The Next.js server rewrites `/api/backend/*` to `${BACKEND_ORIGIN}/api/*`. Keep the browser-facing frontend and backend cookie origin aligned in deployment. Do not relax cookie, same-origin, CSRF, session, tenant-isolation, or backend authorization rules to work around a proxy configuration problem.
 
