@@ -63,7 +63,7 @@ Organization Admins and HR Managers with `employee.view` or `employee.update` ca
 
 ## Delivery and duplicate protection
 
-- The endpoint requires an `Authorization: Bearer` token and compares the secret in constant time.
+- Scheduled calls require an `Authorization: Bearer` token and compare the secret in constant time. Manual workspace calls require a valid signed-in Organization Admin or authorized HR Manager session, an allowed same-origin request, and are limited to that user's organization.
 - A database claim prevents overlapping job runs from sending the same reminder concurrently.
 - The reminder ledger records pending, processing, sent, and failed attempts. Failed deliveries can be retried on a later run while the document remains unexpired.
 - The Resend request includes a deterministic idempotency key, so retries of the same reminder do not create duplicate emails within Resend's 24-hour idempotency window.
