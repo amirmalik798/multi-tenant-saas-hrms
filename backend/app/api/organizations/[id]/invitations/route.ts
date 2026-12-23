@@ -327,37 +327,35 @@ export async function POST(
     }
 
     /*
-     * Validate the provider selected for this environment.
-     *
-     * sandbox: Mailtrap Sandbox
-     * live: Google Apps Script
-     *
-     * The actual email is sent through the shared email service below.
+     * Validate the selected provider before creating the invitation.
+     * Production delivery uses Resend and a sender address on the verified domain.
      */
     const emailMode =
-      process.env.EMAIL_MODE?.trim().toLowerCase();
+      process.env.EMAIL_MODE?.trim().toLowerCase() || "resend";
 
-    const mailtrapApiToken =
-      process.env.MAILTRAP_API_TOKEN?.trim();
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    const senderEmail = process.env.MAIL_FROM_EMAIL?.trim();
+    const mailtrapApiToken = process.env.MAILTRAP_API_TOKEN?.trim();
+    const mailtrapInboxId = process.env.MAILTRAP_INBOX_ID?.trim();
 
-    const mailtrapInboxId =
-      process.env.MAILTRAP_INBOX_ID?.trim();
-
-    const googleAppsScriptUrl =
-      process.env.GOOGLE_APPS_SCRIPT_URL?.trim();
-
-    const hrmsEmailSecret =
-      process.env.HRMS_EMAIL_SECRET?.trim();
+    if (emailMode !== "sandbox" && emailMode !== "resend") {
+      return jsonResponse(
+        {
+          status: "error",
+          message: 'Email delivery mode must be "resend" or "sandbox".',
+        },
+        503,
+      );
+    }
 
     if (
-      emailMode !== "sandbox" &&
-      emailMode !== "live"
+      emailMode === "resend" &&
+      (!resendApiKey || !senderEmail || !EMAIL_PATTERN.test(senderEmail))
     ) {
       return jsonResponse(
         {
           status: "error",
-          message:
-            'Email delivery mode is invalid. Set EMAIL_MODE to "sandbox" or "live" and configure the corresponding provider in the backend environment.',
+          message: "Resend is not configured. Check RESEND_API_KEY and MAIL_FROM_EMAIL on your verified Resend domain.",
         },
         503,
       );
@@ -365,40 +363,19 @@ export async function POST(
 
     if (
       emailMode === "sandbox" &&
-      (
-        !mailtrapApiToken ||
-        !mailtrapInboxId ||
-        !/^\d+$/.test(mailtrapInboxId)
-      )
+      (!mailtrapApiToken || !mailtrapInboxId || !/^\\d+$/.test(mailtrapInboxId))
     ) {
       return jsonResponse(
         {
           status: "error",
-          message:
-            "Mailtrap Sandbox is not configured. Check EMAIL_MODE, MAILTRAP_API_TOKEN, and MAILTRAP_INBOX_ID in the backend environment.",
-        },
-        503,
-      );
-    }
-
-    if (
-      emailMode === "live" &&
-      (!googleAppsScriptUrl || !hrmsEmailSecret)
-    ) {
-      return jsonResponse(
-        {
-          status: "error",
-          message:
-            "Google Apps Script email delivery is not configured. Check EMAIL_MODE, GOOGLE_APPS_SCRIPT_URL, and HRMS_EMAIL_SECRET in the backend environment.",
+          message: "Mailtrap Sandbox is not configured. Check MAILTRAP_API_TOKEN and MAILTRAP_INBOX_ID.",
         },
         503,
       );
     }
 
     const emailProvider =
-      emailMode === "live"
-        ? "google_apps_script"
-        : "mailtrap_sandbox";
+      emailMode === "resend" ? "resend" : "mailtrap_sandbox";
 
     const frontendUrlValue =
       process.env.FRONTEND_URL?.trim() ||
