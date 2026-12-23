@@ -296,7 +296,7 @@ function recordNeedsReview(record: SponsorshipRecord, today: string): boolean {
 
 function roleLabel(value: string | null | undefined): string {
   if (!value) return "Employee";
-  return value.toLowerCase().split(/[_\\s]+/).map((part) => part ? part[0].toUpperCase() + part.slice(1) : "").join(" ");
+  return value.toLowerCase().split(/[_\s]+/).map((part) => part ? part[0].toUpperCase() + part.slice(1) : "").join(" ");
 }
 
 function getRecordStatus(
@@ -392,6 +392,11 @@ export function UkSponsorshipWorkspace() {
         record.last_name,
         record.employee_code,
         record.email,
+        record.phone ?? "",
+        record.designation ?? "",
+        record.department_name ?? "",
+        record.city ?? "",
+        record.country ?? "",
         record.nationality ?? "",
       ].some((value) => value.toLowerCase().includes(query));
       if (!matchesQuery) return false;
@@ -674,7 +679,7 @@ export function UkSponsorshipWorkspace() {
                     </div>
                   </div>
                   <div className="uksp-employee-card-actions">
-                    <StatusPill label={record.employment_status.toLowerCase().replace(/_/g, " ")} tone={employmentTone} />
+                    <StatusPill label={roleLabel(record.employment_status)} tone={employmentTone} />
                     <Button size="sm" variant="secondary" onClick={() => void openRecord(record)}>Manage record</Button>
                   </div>
                 </header>
