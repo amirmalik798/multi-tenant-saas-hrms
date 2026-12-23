@@ -136,6 +136,13 @@ type SponsorshipDetail = {
 
 type FilterKey = "ALL" | "EXPIRING" | "EXPIRED" | "MISSING";
 
+type ReminderRunResult = {
+  documentsInWindow: number;
+  sent: number;
+  failed: number;
+  skipped: number;
+};
+
 const DOCUMENT_FIELDS: {
   type: DocumentType;
   field: DocumentField;
@@ -311,6 +318,7 @@ export function UkSponsorshipWorkspace() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [runningReminderJob, setRunningReminderJob] = useState(false);
   const [archivingType, setArchivingType] = useState<DocumentType | null>(null);
   const [drawerError, setDrawerError] = useState("");
   const [nationality, setNationality] = useState("");
@@ -323,6 +331,9 @@ export function UkSponsorshipWorkspace() {
     (user.role === "HR_MANAGER" && (user.permissions.includes("employee.create") || user.permissions.includes("employee.update")));
   const canArchive = user.role === "ORGANIZATION_ADMIN" ||
     (user.role === "HR_MANAGER" && user.permissions.includes("employee.update"));
+  const canRunReminders = user.role === "ORGANIZATION_ADMIN" ||
+    (user.role === "HR_MANAGER" &&
+      (user.permissions.includes("employee.view") || user.permissions.includes("employee.update")));
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -362,6 +373,42 @@ export function UkSponsorshipWorkspace() {
       return true;
     });
   }, [records, search, filter, today]);
+
+  async function runExpiryReminders() {
+    if (!canRunReminders || runningReminderJob) return;
+
+    const confirmed = window.confirm(
+      "Run UK sponsorship expiry reminders for this organization now? This sends all currently due reminder emails to eligible recipients. Reminders already sent successfully will be skipped.",
+    );
+    if (!confirmed) return;
+
+    setRunningReminderJob(true);
+    setNotice("");
+    setNoticeIsError(false);
+
+    try {
+      const result = await apiRequest<ReminderRunResult>("/cron/uk-sponsorship-expiry-reminders", {
+        method: "POST",
+      });
+      const documentsInWindow = Number.isFinite(result.documentsInWindow) ? result.documentsInWindow : 0;
+      const sent = Number.isFinite(result.sent) ? result.sent : 0;
+      const failed = Number.isFinite(result.failed) ? result.failed : 0;
+      const skipped = Number.isFinite(result.skipped) ? result.skipped : 0;
+
+      setNotice(
+        "Reminder job completed. " +
+          sent + " email" + (sent === 1 ? "" : "s") + " accepted by the email provider; " +
+          documentsInWindow + " expiring document" + (documentsInWindow === 1 ? "" : "s") + " checked; " +
+          failed + " failed; " + skipped + " skipped.",
+      );
+      setNoticeIsError(failed > 0);
+    } catch (caught) {
+      setNotice(caught instanceof Error ? caught.message : "Unable to run UK sponsorship expiry reminders.");
+      setNoticeIsError(true);
+    } finally {
+      setRunningReminderJob(false);
+    }
+  }
 
   async function loadDetail(employeeId: string, expectedRequestId?: number) {
     const result = await apiRequest<{ sponsorship?: SponsorshipDetail }>("/employees/" + encodeURIComponent(employeeId) + "/sponsorship");
@@ -475,6 +522,17 @@ export function UkSponsorshipWorkspace() {
         eyebrow="People compliance"
         title="UK sponsorship"
         description="Manage sponsorship details and evidence for UK-based workforce members. Date alerts are calculated against your organization time zone."
+        action={canRunReminders ? (
+          <Button
+            variant="primary"
+            busy={runningReminderJob}
+            disabled={runningReminderJob}
+            onClick={() => void runExpiryReminders()}
+            leading={<SponsorshipIcon name="calendar-clock" size={15} />}
+          >
+            {runningReminderJob ? "Running reminders…" : "Run expiry reminders"}
+          </Button>
+        ) : null}
       />
 
       {notice ? <div className={noticeIsError ? "form-error" : "info-callout"} role={noticeIsError ? "alert" : "status"} style={{ marginBottom: 14 }}>{notice}</div> : null}
