@@ -214,7 +214,7 @@ async function sendResendEmail({
           value:
             category
               .toLowerCase()
-              .replace(/[^a-z0-9_-]+/g, "_")
+              .replace(/[^a-z0-9]+/g, "_")
               .replace(/^_+|_+$/g, "")
               .slice(0, 256) || "transactional_email",
         }],
