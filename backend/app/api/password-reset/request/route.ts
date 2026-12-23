@@ -252,6 +252,9 @@ export async function POST(request: Request) {
         typeof user.password_hash !== "string" ||
         !user.password_hash
       ) {
+        console.info(
+          "Password reset email skipped: account is missing, inactive, or has no password.",
+        );
         await client.query("ROLLBACK");
         return genericResponse();
       }
@@ -283,6 +286,14 @@ export async function POST(request: Request) {
       );
 
       if (requestCount >= MAX_REQUESTS_PER_ACCOUNT) {
+        console.info(
+          "Password reset email skipped: per-account request limit reached.",
+          {
+            requestCount,
+            limit: MAX_REQUESTS_PER_ACCOUNT,
+            windowMinutes: RATE_LIMIT_WINDOW_MINUTES,
+          },
+        );
         await client.query("COMMIT");
         return genericResponse();
       }
