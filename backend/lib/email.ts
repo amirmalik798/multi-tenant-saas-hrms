@@ -209,7 +209,15 @@ async function sendResendEmail({
         subject,
         text,
         html,
-        tags: [{ name: "category", value: category.slice(0, 256) }],
+        tags: [{
+          name: "category",
+          value:
+            category
+              .toLowerCase()
+              .replace(/[^a-z0-9_-]+/g, "_")
+              .replace(/^_+|_+$/g, "")
+              .slice(0, 256) || "transactional_email",
+        }],
       }),
       signal: AbortSignal.timeout(30000),
     });
