@@ -526,7 +526,7 @@ export async function sendUkSponsorshipDocumentExpiryReminderEmail({
   const parsedExpiry = new Date(`${expiryDate.slice(0, 10)}T00:00:00.000Z`);
   if (
     Number.isNaN(parsedExpiry.getTime()) ||
-    !/^\\d{4}-\\d{2}-\\d{2}$/.test(expiryDate.slice(0, 10)) ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(expiryDate.slice(0, 10))
   ) {
     throw new Error("UK sponsorship expiry reminder contains invalid date metadata.");
   }
