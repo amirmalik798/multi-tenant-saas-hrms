@@ -305,6 +305,14 @@ function getRecordStatus(
 }
 
 export function UkSponsorshipWorkspace() {
+  const fileInputIds = useRef<Record<DocumentType, string>>({
+    UK_NATIONALITY_EVIDENCE: "uksp-file-UK_NATIONALITY_EVIDENCE",
+    UK_PASSPORT: "uksp-file-UK_PASSPORT",
+    UK_VISA: "uksp-file-UK_VISA",
+    UK_CERTIFICATE_OF_SPONSORSHIP: "uksp-file-UK_CERTIFICATE_OF_SPONSORSHIP",
+    UK_RIGHT_TO_WORK: "uksp-file-UK_RIGHT_TO_WORK",
+    UK_JOB_CONTRACT: "uksp-file-UK_JOB_CONTRACT",
+  });
   const { user, timeZone } = useWorkspace();
   const [records, setRecords] = useState<SponsorshipRecord[]>([]);
   const [loading, setLoading] = useState(true);
