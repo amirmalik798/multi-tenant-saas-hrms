@@ -1,9 +1,9 @@
-import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getIronSession } from "iron-session";
 
 import { pool } from "../../../../lib/db";
+import { getTrustedClientIp } from "../../../../lib/trusted-client-ip";
 import {
   hashNewPassword,
   verifyPassword,
@@ -100,47 +100,6 @@ function isWorkforceRole(
     typeof value === "string" &&
     WORKFORCE_ROLES.has(value)
   );
-}
-
-/**
- * Read a client IP only from an explicitly configured trusted proxy
- * header. The proxy must overwrite that header on incoming requests.
- *
- * When no trusted IP header is configured, IP limiting is skipped
- * during local development. The per-email limit remains active.
- */
-function getTrustedClientIp(
-  request: Request,
-): string | null {
-  const trustedHeaderName =
-    process.env.RATE_LIMIT_TRUSTED_IP_HEADER
-      ?.trim()
-      .toLowerCase();
-
-  if (!trustedHeaderName) {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error(
-        "RATE_LIMIT_TRUSTED_IP_HEADER must be configured in production.",
-      );
-    }
-
-    return null;
-  }
-
-  if (!/^[a-z0-9-]+$/.test(trustedHeaderName)) {
-    throw new Error(
-      "RATE_LIMIT_TRUSTED_IP_HEADER has an invalid header name.",
-    );
-  }
-
-  const candidate =
-    request.headers.get(trustedHeaderName)?.trim();
-
-  if (!candidate || candidate.includes(",")) {
-    return null;
-  }
-
-  return isIP(candidate) !== 0 ? candidate : null;
 }
 
 function rateLimitedResponse(
