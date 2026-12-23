@@ -26,7 +26,7 @@ type ExpiringDocumentRow = {
   employee_id: string;
   employee_name: string;
   employee_email: string | null;
-  employee_employment_status: "ACTIVE" | "INACTIVE" | "FORMER" | string;
+  employee_employment_status: string;
   employee_code: string;
   document_type: string;
   expiry_date: string;
