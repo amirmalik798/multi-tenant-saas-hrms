@@ -246,43 +246,43 @@ async function getExpiringDocuments(organizationId: string | null): Promise<Expi
 export async function POST(request: Request) {
   try {
     const authorization = request.headers.get("authorization")?.trim() ?? "";
-  let organizationId: string | null = null;
+    let organizationId: string | null = null;
 
-  if (authorization) {
-    const configuredSecret = process.env.CRON_SECRET?.trim();
-    if (!authorization.startsWith("Bearer ")) {
-      return jsonResponse({ message: "Authentication required." }, 401);
-    }
-    if (!configuredSecret || Buffer.byteLength(configuredSecret, "utf8") < 32) {
-      return jsonResponse({ message: "Scheduled reminder job is not configured." }, 503);
-    }
-    if (!isAuthorized(request)) {
-      return jsonResponse({ message: "Authentication required." }, 401);
-    }
-  } else {
-    const originError = validateSameOriginRequest(request);
-    if (originError) return originError;
+    if (authorization) {
+      const configuredSecret = process.env.CRON_SECRET?.trim();
+      if (!authorization.startsWith("Bearer ")) {
+        return jsonResponse({ message: "Authentication required." }, 401);
+      }
+      if (!configuredSecret || Buffer.byteLength(configuredSecret, "utf8") < 32) {
+        return jsonResponse({ message: "Scheduled reminder job is not configured." }, 503);
+      }
+      if (!isAuthorized(request)) {
+        return jsonResponse({ message: "Authentication required." }, 401);
+      }
+    } else {
+      const originError = validateSameOriginRequest(request);
+      if (originError) return originError;
 
-    const actor = await getTenantPermissionActor();
-    if (!actor) {
-      return jsonResponse({ message: "Authentication required." }, 401);
+      const actor = await getTenantPermissionActor();
+      if (!actor) {
+        return jsonResponse({ message: "Authentication required." }, 401);
+      }
+
+      const canRunForOrganization =
+        actor.kind === "ORGANIZATION_ADMIN" ||
+        (actor.roleName === "HR_MANAGER" &&
+          (hasTenantPermission(actor, "employee.view") ||
+            hasTenantPermission(actor, "employee.update")));
+
+      if (!canRunForOrganization) {
+        return jsonResponse(
+          { message: "You do not have permission to run UK sponsorship expiry reminders." },
+          403,
+        );
+      }
+
+      organizationId = actor.organizationId;
     }
-
-    const canRunForOrganization =
-      actor.kind === "ORGANIZATION_ADMIN" ||
-      (actor.roleName === "HR_MANAGER" &&
-        (hasTenantPermission(actor, "employee.view") ||
-          hasTenantPermission(actor, "employee.update")));
-
-    if (!canRunForOrganization) {
-      return jsonResponse(
-        { message: "You do not have permission to run UK sponsorship expiry reminders." },
-        403,
-      );
-    }
-
-    organizationId = actor.organizationId;
-  }
 
     const expiringDocuments = await getExpiringDocuments(organizationId);
     const recipientCache = new Map<string, RecipientRow[]>();
