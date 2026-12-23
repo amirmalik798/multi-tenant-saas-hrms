@@ -721,15 +721,33 @@ export function UkSponsorshipWorkspace() {
                           key={definition.type}
                           disabled={!document}
                           title={document ? `View ${definition.label}` : "No document uploaded"}
-                          aria-label={document ? `View ${definition.label}, version ${document.version_number}` : `${definition.label}: no document uploaded`}
+                          aria-label={document ? `View ${definition.label}` : `${definition.label}: no document uploaded`}
                           onClick={() => {
                             if (document) setPreviewDocument({ document, employeeName });
                           }}
                         >
-                          <span className="uksp-document-status-mark" aria-hidden="true">{document ? "✓" : definition.core ? "!" : "○"}</span>
+                          {document ? (
+                            <span className={`uksp-document-status-thumb ${document.content_type.startsWith("image/") ? "is-image" : "is-file"}`} aria-hidden="true">
+                              {document.content_type.startsWith("image/") ? (
+                                <img
+                                  src={`/api/backend${document.download_url}?preview=1`}
+                                  alt=""
+                                  loading="lazy"
+                                  decoding="async"
+                                />
+                              ) : (
+                                <>
+                                  <SponsorshipIcon name="file-text" size={19} />
+                                  <small>{document.content_type === "application/pdf" ? "PDF" : document.content_type === "text/plain" ? "TXT" : "FILE"}</small>
+                                </>
+                              )}
+                            </span>
+                          ) : (
+                            <span className="uksp-document-status-mark" aria-hidden="true">{definition.core ? "!" : "○"}</span>
+                          )}
                           <span className="uksp-document-status-copy">
                             <strong>{definition.label}</strong>
-                            <small>{document ? `Uploaded · v${document.version_number} · Click to view` : definition.core ? "Required evidence missing" : "Optional evidence not added"}</small>
+                            {!document ? <small>{definition.core ? "Required evidence missing" : "Optional evidence not added"}</small> : null}
                           </span>
                         </button>
                       );

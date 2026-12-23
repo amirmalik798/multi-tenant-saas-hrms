@@ -115,3 +115,13 @@ button.uksp-document-status-item:disabled{cursor:default}
 .uksp-preview-image-stage img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:3px;box-shadow:0 12px 34px rgba(0,0,0,.25)}
 .uksp-preview-modal>footer>div{display:flex;align-items:center;gap:8px}
 @media(max-width:600px){.uksp-preview-modal>header{align-items:flex-start;padding:11px}.uksp-preview-modal>footer{align-items:flex-start;flex-direction:column}.uksp-preview-modal>footer>div{width:100%;justify-content:flex-end}.uksp-preview-image-stage{padding:8px}}
+
+/* Compact evidence thumbnails in the employee checklist */
+.uksp-document-status-thumb{display:grid;flex:0 0 48px;width:48px;height:58px;place-items:center;gap:3px;overflow:hidden;border:1px solid var(--border);border-radius:7px;background:var(--surface-soft);color:var(--accent)}
+.uksp-document-status-thumb.is-image{background:#fff}
+.uksp-document-status-thumb img{display:block;width:100%;height:100%;object-fit:contain}
+.uksp-document-status-thumb.is-file{align-content:center}
+.uksp-document-status-thumb small{color:var(--muted);font-size:7px;font-weight:850;letter-spacing:.08em}
+.uksp-document-status-copy{flex:1;min-width:0}
+.uksp-document-status-copy strong{white-space:normal;line-height:1.35}
+@media(max-width:420px){.uksp-document-status-thumb{flex-basis:44px;width:44px;height:54px}}
