@@ -231,7 +231,8 @@ async function getExpiringDocuments(): Promise<ExpiringDocumentRow[]> {
 }
 
 export async function POST(request: Request) {
-  if (!process.env.CRON_SECRET?.trim()) {
+  const configuredSecret = process.env.CRON_SECRET?.trim();
+  if (!configuredSecret || Buffer.byteLength(configuredSecret, "utf8") < 32) {
     return jsonResponse({ message: "Scheduled reminder job is not configured." }, 503);
   }
 
