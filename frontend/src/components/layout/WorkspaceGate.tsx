@@ -165,6 +165,23 @@ export function WorkspaceGate({ role, children }: { role: WorkspaceRole; childre
   useEffect(() => { void refreshSession(); }, [refreshSession]);
   useSmartRefresh(async () => {
     if (error && !user) { await refreshSession(); return; }
+
+    // Keep checking while an Organization Admin is waiting for license
+    // activation. Once access becomes active, move directly to settings.
+    if (role === "ORGANIZATION_ADMIN" && licenseDenied) {
+      try {
+        const access = await apiRequest<{ license?: { canAccess?: boolean }; setupCompleted?: boolean }>("/license-access");
+        const canAccess = access.license?.canAccess === true;
+        setLicenseDenied(!canAccess);
+        setSetupCompleted(access.setupCompleted !== false);
+        setLicenseCheckError("");
+        if (canAccess) router.replace("/org/settings");
+      } catch (caught) {
+        setLicenseCheckError(caught instanceof Error ? caught.message : "Unable to verify your organization license.");
+      }
+      return;
+    }
+
     if (licenseCheckError) {
       try {
         const access = await apiRequest<{ license?: { canAccess?: boolean }; setupCompleted?: boolean }>("/license-access");
@@ -175,7 +192,7 @@ export function WorkspaceGate({ role, children }: { role: WorkspaceRole; childre
         setLicenseCheckError(caught instanceof Error ? caught.message : "Unable to verify your organization license.");
       }
     }
-  }, Boolean((error && !user) || licenseCheckError));
+  }, Boolean((error && !user) || licenseCheckError || (role === "ORGANIZATION_ADMIN" && licenseDenied)));
 
   useEffect(() => {
     if (!user) return;
