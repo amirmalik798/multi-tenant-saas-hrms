@@ -35,7 +35,10 @@ export async function GET() {
     }
 
     const result = await pool.query(
-      "SELECT e.id, e.employee_code, e.first_name, e.last_name, e.email, e.designation, e.employment_status, " +
+      "SELECT e.id, e.employee_code, e.first_name, e.last_name, e.email, e.phone, e.city, e.country, " +
+      "e.designation, e.employment_status, e.joining_date::text AS joining_date, " +
+      "d.name AS department_name, workforce_role.name AS workforce_role, " +
+      "NULLIF(TRIM(CONCAT_WS(' ', manager.first_name, manager.last_name)), '') AS manager_name, " +
       "s.nationality, " +
       "COALESCE(s.passport_expiry_date, document_data.passport_expiry_date)::text AS passport_expiry_date, " +
       "COALESCE(s.visa_expiry_date, document_data.visa_expiry_date)::text AS visa_expiry_date, " +
@@ -58,6 +61,9 @@ export async function GET() {
       "      'UK_NATIONALITY_EVIDENCE', 'UK_PASSPORT', 'UK_VISA', 'UK_CERTIFICATE_OF_SPONSORSHIP', 'UK_RIGHT_TO_WORK', 'UK_JOB_CONTRACT'" +
       "    )" +
       ") AS document_data ON TRUE " +
+      "LEFT JOIN public.departments AS d ON d.id = e.department_id AND d.organization_id = e.organization_id " +
+      "LEFT JOIN public.roles AS workforce_role ON workforce_role.id = e.workforce_role_id AND workforce_role.organization_id = e.organization_id " +
+      "LEFT JOIN public.employees AS manager ON manager.id = e.manager_id AND manager.organization_id = e.organization_id " +
       "WHERE e.organization_id = $1::uuid " +
       "  AND LOWER(BTRIM(e.country)) IN ('united kingdom', 'uk', 'gb') " +
       "ORDER BY LOWER(e.last_name), LOWER(e.first_name), e.employee_code",

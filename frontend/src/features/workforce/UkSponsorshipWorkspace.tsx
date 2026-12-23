@@ -118,7 +118,14 @@ type SponsorshipRecord = {
   first_name: string;
   last_name: string;
   email: string;
+  phone: string | null;
+  city: string | null;
+  country: string | null;
   designation: string | null;
+  workforce_role: string | null;
+  department_name: string | null;
+  manager_name: string | null;
+  joining_date: string | null;
   employment_status: string;
   nationality: string | null;
   passport_expiry_date: string | null;
@@ -275,6 +282,23 @@ function earliestExpiry(record: SponsorshipRecord, today: string) {
     .sort((left, right) => (left.days ?? Number.MAX_SAFE_INTEGER) - (right.days ?? Number.MAX_SAFE_INTEGER))[0] ?? null;
 }
 
+function documentExpiryDate(record: SponsorshipRecord, type: DocumentType): string | null {
+  const document = record.documents.find((item) => item.type === type);
+  if (document?.effective_to) return document.effective_to.slice(0, 10);
+  if (type === "UK_PASSPORT") return record.passport_expiry_date?.slice(0, 10) ?? null;
+  if (type === "UK_VISA") return record.visa_expiry_date?.slice(0, 10) ?? null;
+  return null;
+}
+
+function recordNeedsReview(record: SponsorshipRecord, today: string): boolean {
+  return getRecordStatus(record, today).label === "Incomplete";
+}
+
+function roleLabel(value: string | null | undefined): string {
+  if (!value) return "Employee";
+  return value.toLowerCase().split(/[_\\s]+/).map((part) => part ? part[0].toUpperCase() + part.slice(1) : "").join(" ");
+}
+
 function getRecordStatus(
   record: SponsorshipRecord,
   today: string,
@@ -381,6 +405,18 @@ export function UkSponsorshipWorkspace() {
       return true;
     });
   }, [records, search, filter, today]);
+
+  const summary = useMemo(() => {
+    const counts = { total: records.length, complete: 0, review: 0, expiring: 0, expired: 0 };
+    for (const record of records) {
+      const status = getRecordStatus(record, today).label;
+      if (status === "Complete") counts.complete += 1;
+      else if (status === "Incomplete") counts.review += 1;
+      else if (status === "Expiring soon") counts.expiring += 1;
+      else if (status === "Expired") counts.expired += 1;
+    }
+    return counts;
+  }, [records, today]);
 
   async function runExpiryReminders() {
     if (!canRunReminders || runningReminderJob) return;
@@ -546,66 +582,181 @@ export function UkSponsorshipWorkspace() {
       {notice ? <div className={noticeIsError ? "form-error" : "info-callout"} role={noticeIsError ? "alert" : "status"} style={{ marginBottom: 14 }}>{notice}</div> : null}
       {error ? <div className="form-error" role="alert" style={{ marginBottom: 14 }}>{error} <Button size="sm" variant="ghost" onClick={() => void load()}>Retry</Button></div> : null}
 
-      <Panel>
-        <PanelHeading
-          title="Sponsorship records"
-          description="All UK workforce profiles are included, including inactive profiles awaiting evidence or invitation retry."
-        />
-        <div className="toolbar">
-          <div className="toolbar-left">
-            <label className="search-field"><SponsorshipIcon name="search" size={15} /><input aria-label="Search UK sponsorship records" placeholder="Search name, employee code, email…" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
-            <select className="filter-select" aria-label="Filter sponsorship records" value={filter} onChange={(event) => setFilter(event.target.value as FilterKey)}>
-              <option value="ALL">All records</option>
-              <option value="EXPIRING">Expiring within 90 days</option>
-              <option value="EXPIRED">Expired</option>
-              <option value="MISSING">Needs review</option>
-            </select>
+      <section className="uksp-directory">
+        <div className="uksp-directory-heading">
+          <div>
+            <span className="uksp-kicker">WORKFORCE COMPLIANCE</span>
+            <h2>Employee sponsorship overview</h2>
+            <p>Employment profile, immigration evidence and document expiry information in one place.</p>
           </div>
-          <div className="toolbar-right"><span style={{ color: "var(--muted)", fontSize: 11 }}>{loading ? "Loading…" : filteredRecords.length + " of " + records.length + " people"}</span></div>
+          <div className="uksp-directory-total">
+            <strong>{summary.total}</strong>
+            <span>UK workforce members</span>
+          </div>
         </div>
 
-        {loading && !records.length ? <div className="loading-state">Loading UK sponsorship records…</div> : null}
+        <div className="uksp-overview-stats" aria-label="Sponsorship record summary">
+          <button type="button" className={`uksp-overview-stat ${filter === "ALL" ? "is-active" : ""}`} onClick={() => setFilter("ALL")} aria-pressed={filter === "ALL"}>
+            <span className="uksp-overview-stat-label">All employees</span><strong>{summary.total}</strong><small>UK workforce records</small>
+          </button>
+          <button type="button" className={`uksp-overview-stat is-good ${filter === "ALL" ? "" : ""}`} onClick={() => setFilter("ALL")}>
+            <span className="uksp-overview-stat-label">Complete</span><strong>{summary.complete}</strong><small>Required details on file</small>
+          </button>
+          <button type="button" className={`uksp-overview-stat is-warning ${filter === "MISSING" ? "is-active" : ""}`} onClick={() => setFilter("MISSING")} aria-pressed={filter === "MISSING"}>
+            <span className="uksp-overview-stat-label">Needs attention</span><strong>{summary.review}</strong><small>Missing required details</small>
+          </button>
+          <button type="button" className={`uksp-overview-stat is-alert ${filter === "EXPIRING" ? "is-active" : ""}`} onClick={() => setFilter("EXPIRING")} aria-pressed={filter === "EXPIRING"}>
+            <span className="uksp-overview-stat-label">Expiring soon</span><strong>{summary.expiring}</strong><small>Within 90 days</small>
+          </button>
+          <button type="button" className={`uksp-overview-stat is-danger ${filter === "EXPIRED" ? "is-active" : ""}`} onClick={() => setFilter("EXPIRED")} aria-pressed={filter === "EXPIRED"}>
+            <span className="uksp-overview-stat-label">Expired</span><strong>{summary.expired}</strong><small>Past recorded expiry</small>
+          </button>
+        </div>
+
+        {notice ? <div className={noticeIsError ? "form-error" : "info-callout"} role={noticeIsError ? "alert" : "status"}>{notice}</div> : null}
+        {error ? <div className="form-error" role="alert">{error} <Button size="sm" variant="ghost" onClick={() => void load()}>Retry</Button></div> : null}
+
+        <div className="uksp-directory-toolbar">
+          <label className="uksp-directory-search">
+            <SponsorshipIcon name="search" size={15} />
+            <input aria-label="Search UK sponsorship records" placeholder="Search employee, code, email or nationality…" value={search} onChange={(event) => setSearch(event.target.value)} />
+          </label>
+          <label className="uksp-directory-filter">
+            <span>View</span>
+            <select aria-label="Filter sponsorship records" value={filter} onChange={(event) => setFilter(event.target.value as FilterKey)}>
+              <option value="ALL">All employees</option>
+              <option value="EXPIRING">Expiring within 90 days</option>
+              <option value="EXPIRED">Expired documents</option>
+              <option value="MISSING">Needs attention</option>
+            </select>
+          </label>
+          <span className="uksp-directory-count">{loading ? "Refreshing records…" : `Showing ${filteredRecords.length} of ${records.length}`}</span>
+        </div>
+
+        {loading && !records.length ? <div className="uksp-directory-empty"><strong>Loading sponsorship records…</strong><span>Retrieving employee details and evidence status.</span></div> : null}
         {!loading && !error && records.length === 0 ? (
-          <div className="empty-state"><div className="state-icon"><SponsorshipIcon name="file-check" size={19} /></div><h3>No UK workforce members found</h3><p>Employees whose country is set to United Kingdom, UK, or GB will appear here.</p></div>
+          <div className="uksp-directory-empty"><strong>No UK workforce members found</strong><span>Employees whose country is set to United Kingdom, UK or GB will appear here.</span></div>
         ) : null}
         {!loading && records.length > 0 && filteredRecords.length === 0 ? (
-          <div className="empty-state"><div className="state-icon"><SponsorshipIcon name="search" size={18} /></div><h3>No matching sponsorship records</h3><p>Change the search text or selected filter.</p></div>
+          <div className="uksp-directory-empty"><strong>No matching employees</strong><span>Try a different search term or filter.</span></div>
         ) : null}
 
-        {filteredRecords.length > 0 ? (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead><tr><th>Employee</th><th>Passport expires</th><th>Visa expires</th><th>Documents</th><th>Record status</th><th><span className="sr-only">Actions</span></th></tr></thead>
-              <tbody>
-                {filteredRecords.map((record) => {
-                  const recordStatus = getRecordStatus(record, today);
-                  return (
-                    <tr key={record.id}>
-                      <td>
-                        <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                          <ProfilePhoto
-                            name={record.first_name + " " + record.last_name}
-                            employeeId={record.id}
-                          />
-                          <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
-                            <span className="table-primary">{record.first_name} {record.last_name}</span>
-                            <span className="table-secondary">{record.employee_code} · {record.employment_status.toLowerCase()}</span>
-                          </div>
+        <div className="uksp-employee-list">
+          {filteredRecords.map((record) => {
+            const recordStatus = getRecordStatus(record, today);
+            const existingTypes = new Set(record.documents.map((document) => document.type));
+            const requiredDocuments = DOCUMENT_FIELDS.filter((document) => document.core);
+            const uploadedRequired = requiredDocuments.filter((document) => existingTypes.has(document.type)).length;
+            const coverage = Math.round((uploadedRequired / Math.max(requiredDocuments.length, 1)) * 100);
+            const nearest = earliestExpiry(record, today);
+            const employeeName = [record.first_name, record.last_name].filter(Boolean).join(" ");
+            const employeeLocation = [record.city, record.country].filter(Boolean).join(", ");
+            const employmentTone = record.employment_status === "ACTIVE" ? "success" : record.employment_status === "INACTIVE" ? "warning" : "muted";
+            const updatedAt = record.sponsorship_updated_at ? displayDate(record.sponsorship_updated_at.slice(0, 10)) : "Not updated yet";
+
+            return (
+              <article className="uksp-employee-card" key={record.id}>
+                <header className="uksp-employee-card-header">
+                  <div className="uksp-employee-identity">
+                    <ProfilePhoto name={employeeName} employeeId={record.id} />
+                    <div className="uksp-employee-identity-copy">
+                      <div className="uksp-employee-name-line">
+                        <h3>{employeeName || "Unnamed employee"}</h3>
+                        <StatusPill label={recordStatus.label} tone={recordStatus.tone} />
+                      </div>
+                      <div className="uksp-employee-subline">
+                        <span>{record.employee_code || "No employee code"}</span>
+                        <span>{record.email || "No work email"}</span>
+                      </div>
+                      <div className="uksp-employee-contact-line">
+                        {record.phone ? <a href={`tel:${record.phone}`}>{record.phone}</a> : <span>Phone not recorded</span>}
+                        {employeeLocation ? <span>{employeeLocation}</span> : <span>Location not recorded</span>}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="uksp-employee-card-actions">
+                    <StatusPill label={record.employment_status.toLowerCase().replace(/_/g, " ")} tone={employmentTone} />
+                    <Button size="sm" variant="secondary" onClick={() => void openRecord(record)}>Manage record</Button>
+                  </div>
+                </header>
+
+                <section className="uksp-employee-details" aria-label="Employment and personal details">
+                  <div className="uksp-employee-detail"><span>Job title</span><strong>{record.designation || "Not recorded"}</strong></div>
+                  <div className="uksp-employee-detail"><span>Workforce role</span><strong>{roleLabel(record.workforce_role)}</strong></div>
+                  <div className="uksp-employee-detail"><span>Department</span><strong>{record.department_name || "Not assigned"}</strong></div>
+                  <div className="uksp-employee-detail"><span>Joining date</span><strong>{displayDate(record.joining_date)}</strong></div>
+                  <div className="uksp-employee-detail"><span>Reporting manager</span><strong>{record.manager_name || "Not assigned"}</strong></div>
+                  <div className="uksp-employee-detail"><span>Nationality</span><strong>{record.nationality || "Not recorded"}</strong></div>
+                </section>
+
+                <section className="uksp-employee-evidence" aria-label="Evidence checklist">
+                  <div className="uksp-employee-section-heading">
+                    <div><h4>Document evidence</h4><p>Five key evidence slots are expected. Nationality evidence is additional.</p></div>
+                    <div className="uksp-employee-coverage-count"><strong>{uploadedRequired}/5</strong><span>key documents</span><small>{record.documents.length}/6 files</small></div>
+                  </div>
+                  <div className="uksp-coverage-track" role="progressbar" aria-label="Required document coverage" aria-valuemin={0} aria-valuemax={100} aria-valuenow={coverage}>
+                    <span style={{ width: coverage + "%" }} />
+                  </div>
+                  <div className="uksp-document-status-grid">
+                    {DOCUMENT_FIELDS.map((definition) => {
+                      const document = record.documents.find((item) => item.type === definition.type);
+                      return (
+                        <div className={`uksp-document-status-item ${document ? "is-uploaded" : definition.core ? "is-missing" : "is-optional"}`} key={definition.type}>
+                          <span className="uksp-document-status-mark" aria-hidden="true">{document ? "✓" : definition.core ? "!" : "○"}</span>
+                          <span className="uksp-document-status-copy"><strong>{definition.label}</strong><small>{document ? `Uploaded · v${document.version_number}` : definition.core ? "Required evidence missing" : "Optional evidence not added"}</small></span>
                         </div>
-                      </td>
-                      <td><span className="table-primary">{displayDate(record.passport_expiry_date)}</span></td>
-                      <td><span className="table-primary">{displayDate(record.visa_expiry_date)}</span></td>
-                      <td><span className="table-primary">{record.documents.length === 0 ? "No files" : record.documents.length + (record.documents.length === 1 ? " document" : " documents")}</span></td>
-                      <td><StatusPill label={recordStatus.label} tone={recordStatus.tone} /></td>
-                      <td><Button size="sm" variant="secondary" onClick={() => void openRecord(record)}>Manage</Button></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </Panel>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section className="uksp-employee-expiry" aria-label="Document expiry monitoring">
+                  <div className="uksp-employee-section-heading">
+                    <div><h4>Expiry monitoring</h4><p>Recorded dates are shown for all six evidence categories.</p></div>
+                    {nearest ? <div className={`uksp-nearest-expiry-tag ${(nearest.days ?? 999999) < 0 ? "is-danger" : (nearest.days ?? 999999) <= 90 ? "is-warning" : ""}`}><span>Next expiry</span><strong>{nearest.label} · {displayDate(nearest.date)}</strong></div> : null}
+                  </div>
+                  <div className="uksp-expiry-status-grid">
+                    {DOCUMENT_FIELDS.map((definition) => {
+                      const document = record.documents.find((item) => item.type === definition.type);
+                      const expiryDate = documentExpiryDate(record, definition.type);
+                      const state = expiryState(expiryDate, today);
+                      const isMissing = !document;
+                      const detailLabel = isMissing
+                        ? "No file uploaded"
+                        : expiryDate
+                          ? state.days !== null && state.days < 0
+                            ? `${Math.abs(state.days)} days overdue`
+                            : state.days === 0
+                              ? "Due today"
+                              : state.days !== null && state.days <= 90
+                                ? `Due in ${state.days} days`
+                                : "No immediate expiry risk"
+                          : "Expiry date not recorded";
+                      const tone = isMissing ? (definition.core ? "danger" : "muted") : expiryDate ? state.tone : "muted";
+                      return (
+                        <div className="uksp-expiry-status-item" key={definition.type}>
+                          <span>{definition.label}</span>
+                          <strong>{expiryDate ? displayDate(expiryDate) : document ? "Not recorded" : "—"}</strong>
+                          <StatusPill label={detailLabel} tone={tone} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <footer className="uksp-employee-card-footer">
+                  <span>Last sponsorship update: <strong>{updatedAt}</strong></span>
+                  <button type="button" onClick={() => void openRecord(record)}>View full record <span aria-hidden="true">→</span></button>
+                </footer>
+              </article>
+            );
+          })}
+        </div>
+
+        <div className="uksp-directory-footnote">
+          Expiry and completeness indicators are operational record checks only, not a legal assessment of immigration or right-to-work status.
+        </div>
+      </section>
 
       <Drawer
         open={drawerOpen}
