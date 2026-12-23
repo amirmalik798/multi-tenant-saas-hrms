@@ -141,7 +141,7 @@ type SponsorshipDetail = {
   documents: SponsorshipDocument[];
 };
 
-type FilterKey = "ALL" | "EXPIRING" | "EXPIRED" | "MISSING";
+type FilterKey = "ALL" | "COMPLETE" | "EXPIRING" | "EXPIRED" | "MISSING";
 
 type ReminderRunResult = {
   documentsInWindow: number;
@@ -395,6 +395,7 @@ export function UkSponsorshipWorkspace() {
         record.nationality ?? "",
       ].some((value) => value.toLowerCase().includes(query));
       if (!matchesQuery) return false;
+      if (filter === "COMPLETE") return getRecordStatus(record, today).label === "Complete";
       if (filter === "EXPIRED") {
         return recordExpiryStates(record, today).some((item) => item.state.days !== null && item.state.days < 0);
       }
@@ -579,9 +580,6 @@ export function UkSponsorshipWorkspace() {
         ) : null}
       />
 
-      {notice ? <div className={noticeIsError ? "form-error" : "info-callout"} role={noticeIsError ? "alert" : "status"} style={{ marginBottom: 14 }}>{notice}</div> : null}
-      {error ? <div className="form-error" role="alert" style={{ marginBottom: 14 }}>{error} <Button size="sm" variant="ghost" onClick={() => void load()}>Retry</Button></div> : null}
-
       <section className="uksp-directory">
         <div className="uksp-directory-heading">
           <div>
@@ -599,7 +597,7 @@ export function UkSponsorshipWorkspace() {
           <button type="button" className={`uksp-overview-stat ${filter === "ALL" ? "is-active" : ""}`} onClick={() => setFilter("ALL")} aria-pressed={filter === "ALL"}>
             <span className="uksp-overview-stat-label">All employees</span><strong>{summary.total}</strong><small>UK workforce records</small>
           </button>
-          <button type="button" className={`uksp-overview-stat is-good ${filter === "ALL" ? "" : ""}`} onClick={() => setFilter("ALL")}>
+          <button type="button" className={`uksp-overview-stat is-good ${filter === "COMPLETE" ? "is-active" : ""}`} onClick={() => setFilter("COMPLETE")} aria-pressed={filter === "COMPLETE"}>
             <span className="uksp-overview-stat-label">Complete</span><strong>{summary.complete}</strong><small>Required details on file</small>
           </button>
           <button type="button" className={`uksp-overview-stat is-warning ${filter === "MISSING" ? "is-active" : ""}`} onClick={() => setFilter("MISSING")} aria-pressed={filter === "MISSING"}>
@@ -625,6 +623,7 @@ export function UkSponsorshipWorkspace() {
             <span>View</span>
             <select aria-label="Filter sponsorship records" value={filter} onChange={(event) => setFilter(event.target.value as FilterKey)}>
               <option value="ALL">All employees</option>
+              <option value="COMPLETE">Complete records</option>
               <option value="EXPIRING">Expiring within 90 days</option>
               <option value="EXPIRED">Expired documents</option>
               <option value="MISSING">Needs attention</option>
