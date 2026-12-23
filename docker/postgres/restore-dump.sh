@@ -16,9 +16,9 @@ if [[ "$DB_USER" == "$PGUSER" ]]; then
 fi
 
 echo "Checking whether the HRMS database schema is already present..."
-HAS_EMPLOYEES_TABLE="$(psql -X -v ON_ERROR_STOP=1 -Atqc "SELECT to_regclass('public.employees') IS NOT NULL;")"
+HAS_CORE_TABLES="$(psql -X -v ON_ERROR_STOP=1 -Atqc "SELECT (to_regclass('public.organizations') IS NOT NULL AND to_regclass('public.employees') IS NOT NULL AND to_regclass('public.users') IS NOT NULL);")"
 
-if [[ "$HAS_EMPLOYEES_TABLE" != "t" ]]; then
+if [[ "$HAS_CORE_TABLES" != "t" ]]; then
   if [[ ! -s "$DUMP_FILE" ]]; then
     echo "No initialized HRMS schema and no database dump found." >&2
     echo "Place your custom-format PostgreSQL dump at backups/crm_db.dump, then run Docker Compose again." >&2
@@ -30,7 +30,7 @@ if [[ "$HAS_EMPLOYEES_TABLE" != "t" ]]; then
 
   EXISTING_TABLES="$(psql -X -v ON_ERROR_STOP=1 -Atqc "SELECT COUNT(*) FROM pg_catalog.pg_tables WHERE schemaname = 'public';")"
   if [[ "$EXISTING_TABLES" != "0" ]]; then
-    echo "The target database contains public tables but public.employees is missing." >&2
+    echo "The target database contains public tables but the required HRMS core tables are incomplete." >&2
     echo "Refusing to restore over a partially initialized or unrelated database." >&2
     exit 1
   fi
@@ -40,13 +40,14 @@ if [[ "$HAS_EMPLOYEES_TABLE" != "t" ]]; then
     --dbname="$PGDATABASE" \
     --no-owner \
     --no-acl \
+    --no-tablespaces \
     --exit-on-error \
     --single-transaction \
     "$DUMP_FILE"
 
-  HAS_EMPLOYEES_TABLE="$(psql -X -v ON_ERROR_STOP=1 -Atqc "SELECT to_regclass('public.employees') IS NOT NULL;")"
-  if [[ "$HAS_EMPLOYEES_TABLE" != "t" ]]; then
-    echo "Restore completed, but the expected public.employees table was not found." >&2
+  HAS_CORE_TABLES="$(psql -X -v ON_ERROR_STOP=1 -Atqc "SELECT (to_regclass('public.organizations') IS NOT NULL AND to_regclass('public.employees') IS NOT NULL AND to_regclass('public.users') IS NOT NULL);")"
+  if [[ "$HAS_CORE_TABLES" != "t" ]]; then
+    echo "Restore completed, but one or more required HRMS core tables are missing." >&2
     exit 1
   fi
 

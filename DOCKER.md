@@ -57,7 +57,7 @@ Only loopback host addresses are published. PostgreSQL is not exposed to the LAN
    docker compose --env-file .env.docker up --build -d
    ```
 
-   Compose starts PostgreSQL first, waits for its health check, then runs the one-shot `db-restore` service. That service restores `backups/crm_db.dump` only when `public.employees` is absent and the target database has no existing public tables. It uses one transaction and refuses to overwrite an unrelated or partially initialized database. The backend waits until restoration and application-role setup complete successfully; the frontend waits until the backend health check passes.
+   Compose starts PostgreSQL first, waits for its health check, then runs the one-shot `db-restore` service. That service restores `backups/crm_db.dump` only when the core `public.organizations`, `public.employees`, and `public.users` tables are not all present and the target database has no existing public tables. It uses one transaction and refuses to overwrite an unrelated or partially initialized database. The backend waits until restoration and application-role setup complete successfully; the frontend waits until the backend health check passes.
 
 6. Check status and logs:
 
