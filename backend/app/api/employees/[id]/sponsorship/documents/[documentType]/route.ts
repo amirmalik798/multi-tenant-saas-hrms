@@ -35,7 +35,8 @@ function mayReadSponsorship(
         hasTenantPermission(actor, "employee.update")));
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
+  const inlinePreview = new URL(request.url).searchParams.get("preview") === "1";
   const actor = await getTenantPermissionActor();
   if (!actor) return jsonResponse({ message: "Authentication required." }, 401);
   if (!mayReadSponsorship(actor)) {
@@ -102,7 +103,7 @@ export async function GET(_request: Request, context: RouteContext) {
       headers: {
         "Content-Type": document.mime_type,
         "Content-Length": String(fileSize),
-        "Content-Disposition": `attachment; filename="${filename}"`,
+        "Content-Disposition": `${inlinePreview ? "inline" : "attachment"}; filename="${filename}"`,
         "Cache-Control": "private, no-store, max-age=0",
         Pragma: "no-cache",
         Expires: "0",

@@ -356,7 +356,17 @@ export function UkSponsorshipWorkspace() {
   const [nationality, setNationality] = useState("");
   const [documentExpiryDates, setDocumentExpiryDates] = useState<Partial<Record<DocumentType, string>>>({});
   const [files, setFiles] = useState<Record<DocumentField, File | null>>(EMPTY_FILES);
+  const [previewDocument, setPreviewDocument] = useState<{ document: SponsorshipDocument; employeeName: string } | null>(null);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    if (!previewDocument) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPreviewDocument(null);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [previewDocument]);
 
   const today = useMemo(() => todayInTimeZone(timeZone || "Africa/Kigali"), [timeZone]);
   const canUpdate = user.role === "ORGANIZATION_ADMIN" ||
@@ -705,10 +715,23 @@ export function UkSponsorshipWorkspace() {
                     {DOCUMENT_FIELDS.map((definition) => {
                       const document = record.documents.find((item) => item.type === definition.type);
                       return (
-                        <div className={`uksp-document-status-item ${document ? "is-uploaded" : definition.core ? "is-missing" : "is-optional"}`} key={definition.type}>
+                        <button
+                          type="button"
+                          className={`uksp-document-status-item ${document ? "is-uploaded" : definition.core ? "is-missing" : "is-optional"}`}
+                          key={definition.type}
+                          disabled={!document}
+                          title={document ? `View ${definition.label}` : "No document uploaded"}
+                          aria-label={document ? `View ${definition.label}, version ${document.version_number}` : `${definition.label}: no document uploaded`}
+                          onClick={() => {
+                            if (document) setPreviewDocument({ document, employeeName });
+                          }}
+                        >
                           <span className="uksp-document-status-mark" aria-hidden="true">{document ? "✓" : definition.core ? "!" : "○"}</span>
-                          <span className="uksp-document-status-copy"><strong>{definition.label}</strong><small>{document ? `Uploaded · v${document.version_number}` : definition.core ? "Required evidence missing" : "Optional evidence not added"}</small></span>
-                        </div>
+                          <span className="uksp-document-status-copy">
+                            <strong>{definition.label}</strong>
+                            <small>{document ? `Uploaded · v${document.version_number} · Click to view` : definition.core ? "Required evidence missing" : "Optional evidence not added"}</small>
+                          </span>
+                        </button>
                       );
                     })}
                   </div>
@@ -842,6 +865,47 @@ export function UkSponsorshipWorkspace() {
           </form>
         ) : null}
       </Drawer>
+
+      {previewDocument ? (
+        <div
+          className="uksp-preview-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setPreviewDocument(null);
+          }}
+        >
+          <section className="uksp-preview-modal" role="dialog" aria-modal="true" aria-labelledby="uksp-preview-title">
+            <header>
+              <div>
+                <span>EMPLOYEE EVIDENCE · {previewDocument.document.content_type.toUpperCase()}</span>
+                <h2 id="uksp-preview-title">{previewDocument.document.file_name}</h2>
+                <p>{previewDocument.employeeName} · {previewDocument.document.type.replace(/^UK_/, "").replace(/_/g, " ")}</p>
+              </div>
+              <button type="button" aria-label="Close document preview" onClick={() => setPreviewDocument(null)}>×</button>
+            </header>
+            {previewDocument.document.content_type.startsWith("image/") ? (
+              <div className="uksp-preview-image-stage">
+                <img
+                  src={`/api/backend${previewDocument.document.download_url}?preview=1`}
+                  alt={`${previewDocument.document.file_name} for ${previewDocument.employeeName}`}
+                />
+              </div>
+            ) : (
+              <iframe
+                title={`${previewDocument.document.file_name} preview`}
+                src={`/api/backend${previewDocument.document.download_url}?preview=1`}
+              />
+            )}
+            <footer>
+              <span>Private employee evidence · Authorized access only</span>
+              <div>
+                <a className="button button-sm button-ghost" href={`/api/backend${previewDocument.document.download_url}`}><SponsorshipIcon name="download" size={13} /> Download original</a>
+                <Button size="sm" variant="secondary" onClick={() => setPreviewDocument(null)}>Close preview</Button>
+              </div>
+            </footer>
+          </section>
+        </div>
+      ) : null}
     </>
   );
 }
