@@ -264,7 +264,7 @@ export async function POST(request: Request) {
       }
 
       for (const recipient of recipients) {
-        const insertResult = await pool.query(
+        await pool.query(
           `INSERT INTO public.employee_uk_sponsorship_expiry_email_reminders (
              organization_id,
              employee_id,
