@@ -37,3 +37,9 @@ Thumbs.db
 npm-debug.log*
 yarn-debug.log*
 pnpm-debug.log*
+
+# Local Docker credentials and restored database files
+!/.env.docker.example
+/backups/*
+!/backups/.gitkeep
+!/backups/README.md
