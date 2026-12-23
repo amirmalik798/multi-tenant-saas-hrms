@@ -10,9 +10,6 @@ import {
   sendUkSponsorshipEmployeeDocumentExpiryReminderEmail,
 } from "../../../../lib/email";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 const DOCUMENT_LABELS: Readonly<Record<string, string>> = {
   UK_NATIONALITY_EVIDENCE: "Nationality evidence",
   UK_PASSPORT: "Passport",
