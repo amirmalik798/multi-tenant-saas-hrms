@@ -597,11 +597,13 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
                 }}
               />
             </Field>
-            <label className="uk-sponsorship-file-control">
-              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain" disabled={saving} onChange={(event) => setUkSponsorship((current) => ({ ...current, [key]: event.target.files?.[0] ?? null }))} />
-              <span>{ukSponsorship[key]?.name ?? "Choose file"}</span>
-            </label>
-            {ukSponsorship[key] ? <button type="button" className="uk-sponsorship-remove" disabled={saving} onClick={() => setUkSponsorship((current) => ({ ...current, [key]: null }))} aria-label={`Remove ${label}`}>Remove</button> : null}
+            <div className="uk-sponsorship-file-actions">
+              <label className="uk-sponsorship-file-control">
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain" disabled={saving} onChange={(event) => setUkSponsorship((current) => ({ ...current, [key]: event.target.files?.[0] ?? null }))} />
+                <span title={ukSponsorship[key]?.name ?? "Choose file"}>{ukSponsorship[key]?.name ?? "Choose file"}</span>
+              </label>
+              {ukSponsorship[key] ? <button type="button" className="uk-sponsorship-remove" disabled={saving} onClick={() => setUkSponsorship((current) => ({ ...current, [key]: null }))} aria-label={`Remove ${label}`}>Remove</button> : null}
+            </div>
           </div>;
           })}
           <p className="field-hint">Accepted: PDF, JPEG, PNG, WebP, or plain UTF-8 text. Maximum 10 MB per file. Files are validated again by the server.</p>
