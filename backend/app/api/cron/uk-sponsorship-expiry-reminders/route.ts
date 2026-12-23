@@ -3,6 +3,8 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { pool } from "../../../../lib/db";
+import { getTenantPermissionActor, hasTenantPermission } from "../../../../lib/permissions";
+import { validateSameOriginRequest } from "../../../../lib/request-security";
 import {
   sendUkSponsorshipDocumentExpiryReminderEmail,
   sendUkSponsorshipEmployeeDocumentExpiryReminderEmail,
@@ -145,7 +147,7 @@ async function getWorkspaceRecipients(organizationId: string): Promise<Recipient
   return result.rows;
 }
 
-async function getExpiringDocuments(): Promise<ExpiringDocumentRow[]> {
+async function getExpiringDocuments(organizationId: string | null): Promise<ExpiringDocumentRow[]> {
   const result = await pool.query<ExpiringDocumentRow>(
     `WITH organization_clock AS (
        SELECT
@@ -157,6 +159,7 @@ async function getExpiringDocuments(): Promise<ExpiringDocumentRow[]> {
        LEFT JOIN public.organization_settings AS os
          ON os.organization_id = o.id
        WHERE o.status = 'ACTIVE'
+         AND ($1::uuid IS NULL OR o.id = $1::uuid)
      ),
      passport_visa_expiries AS (
        SELECT
@@ -234,23 +237,54 @@ async function getExpiringDocuments(): Promise<ExpiringDocumentRow[]> {
      WHERE expiries.expiry_date > oc.local_today
        AND expiries.expiry_date <= oc.local_today + 30
      ORDER BY e.organization_id, e.id, expiries.document_type`,
+    [organizationId],
   );
 
   return result.rows;
 }
 
 export async function POST(request: Request) {
-  const configuredSecret = process.env.CRON_SECRET?.trim();
-  if (!configuredSecret || Buffer.byteLength(configuredSecret, "utf8") < 32) {
-    return jsonResponse({ message: "Scheduled reminder job is not configured." }, 503);
-  }
+  const authorization = request.headers.get("authorization")?.trim() ?? "";
+  let organizationId: string | null = null;
 
-  if (!isAuthorized(request)) {
-    return jsonResponse({ message: "Authentication required." }, 401);
+  if (authorization) {
+    const configuredSecret = process.env.CRON_SECRET?.trim();
+    if (!authorization.startsWith("Bearer ")) {
+      return jsonResponse({ message: "Authentication required." }, 401);
+    }
+    if (!configuredSecret || Buffer.byteLength(configuredSecret, "utf8") < 32) {
+      return jsonResponse({ message: "Scheduled reminder job is not configured." }, 503);
+    }
+    if (!isAuthorized(request)) {
+      return jsonResponse({ message: "Authentication required." }, 401);
+    }
+  } else {
+    const originError = validateSameOriginRequest(request);
+    if (originError) return originError;
+
+    const actor = await getTenantPermissionActor();
+    if (!actor) {
+      return jsonResponse({ message: "Authentication required." }, 401);
+    }
+
+    const canRunForOrganization =
+      actor.kind === "ORGANIZATION_ADMIN" ||
+      (actor.roleName === "HR_MANAGER" &&
+        (hasTenantPermission(actor, "employee.view") ||
+          hasTenantPermission(actor, "employee.update")));
+
+    if (!canRunForOrganization) {
+      return jsonResponse(
+        { message: "You do not have permission to run UK sponsorship expiry reminders." },
+        403,
+      );
+    }
+
+    organizationId = actor.organizationId;
   }
 
   try {
-    const expiringDocuments = await getExpiringDocuments();
+    const expiringDocuments = await getExpiringDocuments(organizationId);
     const recipientCache = new Map<string, RecipientRow[]>();
     let sent = 0;
     let failed = 0;
@@ -457,6 +491,7 @@ export async function POST(request: Request) {
 
     return jsonResponse({
       status: "ok",
+      scope: organizationId ? "organization" : "all-organizations",
       documentsInWindow: expiringDocuments.length,
       sent,
       failed,
