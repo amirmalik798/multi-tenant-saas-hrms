@@ -54,8 +54,6 @@ type UkSponsorshipDocumentType =
   | "UK_JOB_CONTRACT";
 type UkSponsorshipForm = {
   nationality: string;
-  passport_expiry_date: string;
-  visa_expiry_date: string;
   nationality_evidence: File | null;
   passport: File | null;
   visa: File | null;
@@ -65,7 +63,7 @@ type UkSponsorshipForm = {
   expiry_dates: Partial<Record<UkSponsorshipDocumentType, string>>;
 };
 const blankUkSponsorship = (): UkSponsorshipForm => ({
-  nationality: "", passport_expiry_date: "", visa_expiry_date: "",
+  nationality: "",
   nationality_evidence: null, passport: null, visa: null,
   certificate_of_sponsorship: null, right_to_work: null, job_contract: null,
   expiry_dates: {},
@@ -430,8 +428,8 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
       emergency_contact_phone: form.emergency_contact_phone.trim() || null,
       ...(isUkEmployee && mode === "create" ? { uk_sponsorship: {
         nationality: ukSponsorship.nationality.trim(),
-        passport_expiry_date: ukSponsorship.passport_expiry_date || null,
-        visa_expiry_date: ukSponsorship.visa_expiry_date || null,
+        passport_expiry_date: ukSponsorship.expiry_dates.UK_PASSPORT || null,
+        visa_expiry_date: ukSponsorship.expiry_dates.UK_VISA || null,
       } } : {}),
     };
     if (mode === "create" && isUkEmployee && ukSponsorship.nationality.trim().length < 2) {
@@ -452,8 +450,8 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
           try {
             const sponsorshipData = new FormData();
             sponsorshipData.set("nationality", ukSponsorship.nationality.trim());
-            sponsorshipData.set("passport_expiry_date", ukSponsorship.passport_expiry_date);
-            sponsorshipData.set("visa_expiry_date", ukSponsorship.visa_expiry_date);
+            sponsorshipData.set("passport_expiry_date", ukSponsorship.expiry_dates.UK_PASSPORT ?? "");
+            sponsorshipData.set("visa_expiry_date", ukSponsorship.expiry_dates.UK_VISA ?? "");
             const sponsorshipDocumentTypes: Record<keyof Pick<
               UkSponsorshipForm,
               "nationality_evidence" | "passport" | "visa" | "certificate_of_sponsorship" | "right_to_work" | "job_contract"
@@ -467,13 +465,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
             };
             for (const { key } of UK_DOCUMENT_FIELDS) {
               const documentType = sponsorshipDocumentTypes[key];
-              sponsorshipData.set(
-                "expiry_date_" + documentType,
-                ukSponsorship.expiry_dates[documentType] ?? (
-                  key === "passport" ? ukSponsorship.passport_expiry_date :
-                  key === "visa" ? ukSponsorship.visa_expiry_date : ""
-                ),
-              );
+              sponsorshipData.set("expiry_date_" + documentType, ukSponsorship.expiry_dates[documentType] ?? "");
               const file = ukSponsorship[key];
               if (file) sponsorshipData.set(key, file, file.name);
             }
@@ -572,8 +564,6 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
         <p className="form-section-description">Additional information for United Kingdom workforce members. Files are stored privately and only visible to authorized organization administrators and HR managers. Upload the documents that apply to this employee.</p>
         <div className="form-grid">
           <Field label="Nationality"><TextInput required maxLength={120} value={ukSponsorship.nationality} onChange={(event) => setUkSponsorship((current) => ({ ...current, nationality: event.target.value }))} placeholder="e.g. Pakistani" /></Field>
-          <Field label="Passport expiry date"><TextInput type="date" value={ukSponsorship.passport_expiry_date} onChange={(event) => setUkSponsorship((current) => ({ ...current, passport_expiry_date: event.target.value }))} /></Field>
-          <Field label="Visa expiry date"><TextInput type="date" value={ukSponsorship.visa_expiry_date} onChange={(event) => setUkSponsorship((current) => ({ ...current, visa_expiry_date: event.target.value }))} /></Field>
         </div>
         <div className="uk-sponsorship-documents">
           <div className="uk-sponsorship-documents-header"><strong>Supporting documents</strong><span>{sponsorshipDocumentCount(ukSponsorship)} of 6 selected</span></div>
@@ -590,10 +580,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
               job_contract: "UK_JOB_CONTRACT",
             };
             const documentType = documentTypeByField[key];
-            const expiryValue = ukSponsorship.expiry_dates[documentType] ?? (
-              key === "passport" ? ukSponsorship.passport_expiry_date :
-              key === "visa" ? ukSponsorship.visa_expiry_date : ""
-            );
+            const expiryValue = ukSponsorship.expiry_dates[documentType] ?? "";
             return <div className="uk-sponsorship-document" key={key}>
             <div className="uk-sponsorship-document-copy"><strong>{label}</strong><span>{hint}</span></div>
             <Field label="Expiry date" hint="Optional. Leave blank if this document does not expire.">
@@ -606,8 +593,6 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
                   setUkSponsorship((current) => ({
                     ...current,
                     expiry_dates: { ...current.expiry_dates, [documentType]: value },
-                    ...(key === "passport" ? { passport_expiry_date: value } : {}),
-                    ...(key === "visa" ? { visa_expiry_date: value } : {}),
                   }));
                 }}
               />
