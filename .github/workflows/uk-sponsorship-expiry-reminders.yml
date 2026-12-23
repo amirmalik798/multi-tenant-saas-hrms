@@ -33,7 +33,15 @@ jobs:
           response_file="$(mktemp)"
           trap 'rm -f "$response_file"' EXIT
 
-          http_status="$(curl             --silent             --show-error             --output "$response_file"             --write-out "%{http_code}"             --request POST             "${BACKEND_BASE_URL%/}/api/cron/uk-sponsorship-expiry-reminders"             --header "Authorization: Bearer ${CRON_SECRET}"             --header "Accept: application/json")"
+          http_status="$(curl \
+            --silent \
+            --show-error \
+            --output "$response_file" \
+            --write-out "%{http_code}" \
+            --request POST \
+            "${BACKEND_BASE_URL%/}/api/cron/uk-sponsorship-expiry-reminders" \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            --header "Accept: application/json")"
 
           cat "$response_file"
 
