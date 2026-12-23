@@ -3,7 +3,10 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { pool } from "../../../../lib/db";
-import { sendUkSponsorshipDocumentExpiryReminderEmail } from "../../../../lib/email";
+import {
+  sendUkSponsorshipDocumentExpiryReminderEmail,
+  sendUkSponsorshipEmployeeDocumentExpiryReminderEmail,
+} from "../../../../lib/email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,6 +25,8 @@ type ExpiringDocumentRow = {
   organization_name: string;
   employee_id: string;
   employee_name: string;
+  employee_email: string | null;
+  employee_employment_status: "ACTIVE" | "INACTIVE" | "FORMER" | string;
   employee_code: string;
   document_type: string;
   expiry_date: string;
@@ -31,7 +36,8 @@ type ExpiringDocumentRow = {
 
 type RecipientRow = {
   email: string;
-  portal_path: string;
+  recipient_type: "WORKSPACE" | "EMPLOYEE";
+  portal_path: string | null;
 };
 
 type ReminderRow = {
@@ -95,10 +101,11 @@ function getWorkspaceUrl(path: string): string | null {
   }
 }
 
-async function getRecipients(organizationId: string): Promise<RecipientRow[]> {
+async function getWorkspaceRecipients(organizationId: string): Promise<RecipientRow[]> {
   const result = await pool.query<RecipientRow>(
     `SELECT DISTINCT ON (LOWER(BTRIM(u.email)))
        LOWER(BTRIM(u.email)) AS email,
+       'WORKSPACE'::text AS recipient_type,
        CASE
          WHEN r.name = 'ORGANIZATION_ADMIN' THEN '/org/uk-sponsorship'
          ELSE '/hr/uk-sponsorship'
@@ -211,6 +218,8 @@ async function getExpiringDocuments(): Promise<ExpiringDocumentRow[]> {
        oc.organization_name,
        e.id::text AS employee_id,
        BTRIM(CONCAT_WS(' ', e.first_name, e.last_name)) AS employee_name,
+       e.email AS employee_email,
+       e.employment_status AS employee_employment_status,
        COALESCE(e.employee_code, '') AS employee_code,
        expiries.document_type,
        expiries.expiry_date::text AS expiry_date,
@@ -253,10 +262,33 @@ export async function POST(request: Request) {
         continue;
       }
 
-      let recipients = recipientCache.get(document.organization_id);
-      if (!recipients) {
-        recipients = await getRecipients(document.organization_id);
-        recipientCache.set(document.organization_id, recipients);
+      let workspaceRecipients = recipientCache.get(document.organization_id);
+      if (!workspaceRecipients) {
+        workspaceRecipients = await getWorkspaceRecipients(document.organization_id);
+        recipientCache.set(document.organization_id, workspaceRecipients);
+      }
+
+      // Send a separate, employee-facing notice to the person concerned.
+      // Only currently active employees with a valid address are contacted.
+      // If the same mailbox is already receiving the workspace reminder,
+      // one message is sufficient and avoids duplicate delivery.
+      const employeeEmail =
+        document.employee_employment_status === "ACTIVE" &&
+        typeof document.employee_email === "string"
+          ? document.employee_email.trim().toLowerCase()
+          : "";
+      const recipients = [...workspaceRecipients];
+
+      if (
+        employeeEmail &&
+        /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(employeeEmail) &&
+        !recipients.some((recipient) => recipient.email === employeeEmail)
+      ) {
+        recipients.push({
+          email: employeeEmail,
+          recipient_type: "EMPLOYEE",
+          portal_path: null,
+        });
       }
 
       if (recipients.length === 0) {
@@ -353,20 +385,33 @@ export async function POST(request: Request) {
           continue;
         }
 
-        const workspaceUrl = getWorkspaceUrl(recipient.portal_path);
+        const workspaceUrl = recipient.portal_path
+          ? getWorkspaceUrl(recipient.portal_path)
+          : null;
         const documentLabel = DOCUMENT_LABELS[document.document_type];
 
         try {
-          await sendUkSponsorshipDocumentExpiryReminderEmail({
-            to: recipient.email,
-            organizationName: document.organization_name,
-            employeeName: document.employee_name || "Workforce member",
-            employeeCode: document.employee_code || "Not recorded",
-            documentLabel,
-            expiryDate: document.expiry_date,
-            workspaceUrl,
-            idempotencyKey: `uk-sponsorship-expiry/${claimedReminder.id}`,
-          });
+          if (recipient.recipient_type === "EMPLOYEE") {
+            await sendUkSponsorshipEmployeeDocumentExpiryReminderEmail({
+              to: recipient.email,
+              organizationName: document.organization_name,
+              employeeName: document.employee_name || "there",
+              documentLabel,
+              expiryDate: document.expiry_date,
+              idempotencyKey: `uk-sponsorship-expiry/${claimedReminder.id}`,
+            });
+          } else {
+            await sendUkSponsorshipDocumentExpiryReminderEmail({
+              to: recipient.email,
+              organizationName: document.organization_name,
+              employeeName: document.employee_name || "Workforce member",
+              employeeCode: document.employee_code || "Not recorded",
+              documentLabel,
+              expiryDate: document.expiry_date,
+              workspaceUrl,
+              idempotencyKey: `uk-sponsorship-expiry/${claimedReminder.id}`,
+            });
+          }
 
           await pool.query(
             `UPDATE public.employee_uk_sponsorship_expiry_email_reminders
