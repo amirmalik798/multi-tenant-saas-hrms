@@ -123,6 +123,7 @@ docker compose cp db:/tmp/crm_db.dump ./backups/crm_db-latest.dump
 - Both Next.js images use standalone output, multi-stage builds, and a non-root runtime user.
 - The frontend rewrite is compiled with `BACKEND_ORIGIN=http://backend:3000`. Inside a container, `localhost` refers to that same container, not the backend service.
 - Host ports are bound to `127.0.0.1`; change this only when intentionally configuring a reverse proxy and network access.
+- `RATE_LIMIT_TRUSTED_IP_HEADER` is optional for this loopback-only local stack. When it is blank, unified login retains its per-email rate limit and skips only the extra IP-based bucket. For a public deployment, set it only to a header that a trusted reverse proxy overwrites with exactly one client IP; never trust a browser-controlled forwarding header.
 - The frontend/backend session, origin-validation, tenant authorization, API contracts, and existing feature routes are unchanged.
 - GitHub Actions schedules and external hosting resources are not modified by this local Docker setup.
 
