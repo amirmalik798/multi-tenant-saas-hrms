@@ -14,7 +14,6 @@ const DOCUMENT_LABELS: Readonly<Record<string, string>> = {
   UK_CERTIFICATE_OF_SPONSORSHIP: "Certificate of Sponsorship",
   UK_RIGHT_TO_WORK: "Right to work",
   UK_JOB_CONTRACT: "Job contract",
-  days_until_expiry: number;
 };
 
 type ExpiringDocumentRow = {
@@ -26,6 +25,7 @@ type ExpiringDocumentRow = {
   document_type: string;
   expiry_date: string;
   local_today: string;
+  days_until_expiry: number;
 };
 
 type RecipientRow = {
@@ -37,7 +37,6 @@ type ReminderRow = {
   id: string;
   delivery_status: "PENDING" | "PROCESSING" | "SENT" | "FAILED";
   reminder_date: string;
-  days_until_expiry: number;
 };
 
 function jsonResponse(body: unknown, status = 200) {
