@@ -107,6 +107,7 @@ type SponsorshipDocument = {
   file_size_bytes: number;
   version_number: number;
   uploaded_at: string;
+  effective_from?: string | null;
   effective_to?: string | null;
   download_url: string;
 };
@@ -235,26 +236,48 @@ function missingCoreDocuments(documents: SponsorshipDocument[]): number {
   return DOCUMENT_FIELDS.filter((document) => document.core && !existing.has(document.type)).length;
 }
 
+function documentExpiryValues(record: SponsorshipRecord): { type: DocumentType; date: string }[] {
+  return record.documents
+    .filter((document): document is SponsorshipDocument & { effective_to: string } => Boolean(document.effective_to))
+    .map((document) => ({ type: document.type, date: document.effective_to.slice(0, 10) }));
+}
+
+function recordExpiryStates(record: SponsorshipRecord, today: string) {
+  const documentDates = documentExpiryValues(record);
+  const values = new Map<DocumentType, string>();
+
+  for (const item of documentDates) values.set(item.type, item.date);
+  if (!values.has("UK_PASSPORT") && record.passport_expiry_date) values.set("UK_PASSPORT", record.passport_expiry_date.slice(0, 10));
+  if (!values.has("UK_VISA") && record.visa_expiry_date) values.set("UK_VISA", record.visa_expiry_date.slice(0, 10));
+
+  return Array.from(values, ([type, date]) => ({
+    type,
+    date,
+    state: expiryState(date, today),
+  }));
+}
+
 function earliestExpiry(record: SponsorshipRecord, today: string) {
-  const values = [
-    { label: "Passport", date: record.passport_expiry_date },
-    { label: "Visa", date: record.visa_expiry_date },
-  ]
-    .filter((item): item is { label: string; date: string } => Boolean(item.date))
-    .map((item) => ({ ...item, days: dayDifference(item.date.slice(0, 10), today) }))
-    .sort((left, right) => (left.days ?? Number.MAX_SAFE_INTEGER) - (right.days ?? Number.MAX_SAFE_INTEGER));
-  return values[0] ?? null;
+  const labels = new Map<DocumentType, string>(DOCUMENT_FIELDS.map((field) => [field.type, field.label]));
+  return recordExpiryStates(record, today)
+    .map((item) => ({
+      label: labels.get(item.type) ?? item.type,
+      date: item.date,
+      days: item.state.days,
+    }))
+    .sort((left, right) => (left.days ?? Number.MAX_SAFE_INTEGER) - (right.days ?? Number.MAX_SAFE_INTEGER))[0] ?? null;
 }
 
 function getRecordStatus(
   record: SponsorshipRecord,
   today: string,
 ): { label: string; tone: string } {
-  const passport = expiryState(record.passport_expiry_date, today);
-  const visa = expiryState(record.visa_expiry_date, today);
-  const expiryDays = [passport.days, visa.days].filter(
+  const expiries = recordExpiryStates(record, today);
+  const expiryDays = expiries.map((item) => item.state.days).filter(
     (days): days is number => days !== null,
   );
+  const passport = expiryState(record.passport_expiry_date, today);
+  const visa = expiryState(record.visa_expiry_date, today);
 
   if (expiryDays.some((days) => days < 0)) {
     return { label: "Expired", tone: "danger" };
@@ -293,6 +316,7 @@ export function UkSponsorshipWorkspace() {
   const [nationality, setNationality] = useState("");
   const [passportExpiry, setPassportExpiry] = useState("");
   const [visaExpiry, setVisaExpiry] = useState("");
+  const [documentExpiryDates, setDocumentExpiryDates] = useState<Partial<Record<DocumentType, string>>>({});
   const [files, setFiles] = useState<Record<DocumentField, File | null>>(EMPTY_FILES);
   const requestId = useRef(0);
 
@@ -331,16 +355,10 @@ export function UkSponsorshipWorkspace() {
       ].some((value) => value.toLowerCase().includes(query));
       if (!matchesQuery) return false;
       if (filter === "EXPIRED") {
-        return [record.passport_expiry_date, record.visa_expiry_date].some((date) => {
-          const state = expiryState(date, today);
-          return state.days !== null && state.days < 0;
-        });
+        return recordExpiryStates(record, today).some((item) => item.state.days !== null && item.state.days < 0);
       }
       if (filter === "EXPIRING") {
-        return [record.passport_expiry_date, record.visa_expiry_date].some((date) => {
-          const state = expiryState(date, today);
-          return state.days !== null && state.days >= 0 && state.days <= 90;
-        });
+        return recordExpiryStates(record, today).some((item) => item.state.days !== null && item.state.days >= 0 && item.state.days <= 90);
       }
       if (filter === "MISSING") return recordNeedsReview(record, today);
       return true;
@@ -360,6 +378,11 @@ export function UkSponsorshipWorkspace() {
     setNationality(sponsorship.nationality ?? "");
     setPassportExpiry(sponsorship.passport_expiry_date ?? "");
     setVisaExpiry(sponsorship.visa_expiry_date ?? "");
+    setDocumentExpiryDates(Object.fromEntries(
+      sponsorship.documents
+        .filter((document) => document.effective_to)
+        .map((document) => [document.type, document.effective_to!.slice(0, 10)]),
+    ));
     setFiles(EMPTY_FILES);
   }
 
@@ -397,6 +420,14 @@ export function UkSponsorshipWorkspace() {
       body.set("nationality", nationality.trim());
       body.set("passport_expiry_date", passportExpiry);
       body.set("visa_expiry_date", visaExpiry);
+      for (const definition of DOCUMENT_FIELDS) {
+        const expiryValue = definition.type === "UK_PASSPORT"
+          ? passportExpiry
+          : definition.type === "UK_VISA"
+            ? visaExpiry
+            : documentExpiryDates[definition.type] ?? "";
+        body.set("expiry_date_" + definition.type, expiryValue);
+      }
       for (const field of DOCUMENT_FIELDS) {
         const file = files[field.field];
         if (file) body.set(field.field, file, file.name);
@@ -553,10 +584,32 @@ export function UkSponsorshipWorkspace() {
                       </div>
                       {existing ? <StatusPill label={"Version " + existing.version_number + " on file"} tone="success" /> : <StatusPill label="No current file" tone="muted" />}
                     </div>
+                    <Field
+                      label="Document expiry date"
+                      hint="Optional. Leave blank if this document has no expiry date."
+                    >
+                      <TextInput
+                        type="date"
+                        value={documentExpiryDates[definition.type] ?? (
+                          definition.type === "UK_PASSPORT" ? passportExpiry :
+                          definition.type === "UK_VISA" ? visaExpiry : ""
+                        )}
+                        disabled={!canUpdate || saving || Boolean(archivingType)}
+                        onChange={(event) => {
+                          const nextValue = event.target.value;
+                          setDocumentExpiryDates((current) => ({ ...current, [definition.type]: nextValue }));
+                          if (definition.type === "UK_PASSPORT") setPassportExpiry(nextValue);
+                          if (definition.type === "UK_VISA") setVisaExpiry(nextValue);
+                        }}
+                      />
+                    </Field>
                     {existing ? (
                       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 9 }}>
                         <SponsorshipIcon name="file-text" size={14} />
-                        <span className="table-secondary" style={{ flex: "1 1 220px" }}>{existing.file_name} · {displayDate(existing.uploaded_at)}</span>
+                        <span className="table-secondary" style={{ flex: "1 1 220px" }}>
+                          {existing.file_name} · Uploaded {displayDate(existing.uploaded_at)}
+                          {existing.effective_to ? " · Expires " + displayDate(existing.effective_to) : " · No expiry date"}
+                        </span>
                         <a className="button button-sm button-ghost" href={"/api/backend" + existing.download_url}><SponsorshipIcon name="download" size={13} /> Download</a>
                         {canArchive ? <Button size="sm" variant="ghost" disabled={Boolean(archivingType) || saving} type="button" onClick={() => void archiveDocument(definition.type, definition.label)} leading={<SponsorshipIcon name="trash" size={13} />}>{archivingType === definition.type ? "Archiving…" : "Archive"}</Button> : null}
                       </div>

@@ -45,15 +45,30 @@ interface Employee {
   managed_departments?: { id: string; name: string; status?: string }[];
   [key: string]: unknown;
 }
+type UkSponsorshipDocumentType =
+  | "UK_NATIONALITY_EVIDENCE"
+  | "UK_PASSPORT"
+  | "UK_VISA"
+  | "UK_CERTIFICATE_OF_SPONSORSHIP"
+  | "UK_RIGHT_TO_WORK"
+  | "UK_JOB_CONTRACT";
 type UkSponsorshipForm = {
-  nationality: string; passport_expiry_date: string; visa_expiry_date: string;
-  nationality_evidence: File | null; passport: File | null; visa: File | null;
-  certificate_of_sponsorship: File | null; right_to_work: File | null; job_contract: File | null;
+  nationality: string;
+  passport_expiry_date: string;
+  visa_expiry_date: string;
+  nationality_evidence: File | null;
+  passport: File | null;
+  visa: File | null;
+  certificate_of_sponsorship: File | null;
+  right_to_work: File | null;
+  job_contract: File | null;
+  expiry_dates: Partial<Record<UkSponsorshipDocumentType, string>>;
 };
 const blankUkSponsorship = (): UkSponsorshipForm => ({
   nationality: "", passport_expiry_date: "", visa_expiry_date: "",
   nationality_evidence: null, passport: null, visa: null,
   certificate_of_sponsorship: null, right_to_work: null, job_contract: null,
+  expiry_dates: {},
 });
 const UK_DOCUMENT_FIELDS: { key: keyof Pick<UkSponsorshipForm, "nationality_evidence" | "passport" | "visa" | "certificate_of_sponsorship" | "right_to_work" | "job_contract">; label: string; hint: string }[] = [
   { key: "nationality_evidence", label: "Nationality evidence", hint: "Optional supporting evidence for the declared nationality." },
@@ -439,7 +454,26 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
             sponsorshipData.set("nationality", ukSponsorship.nationality.trim());
             sponsorshipData.set("passport_expiry_date", ukSponsorship.passport_expiry_date);
             sponsorshipData.set("visa_expiry_date", ukSponsorship.visa_expiry_date);
+            const sponsorshipDocumentTypes: Record<keyof Pick<
+              UkSponsorshipForm,
+              "nationality_evidence" | "passport" | "visa" | "certificate_of_sponsorship" | "right_to_work" | "job_contract"
+            >, UkSponsorshipDocumentType> = {
+              nationality_evidence: "UK_NATIONALITY_EVIDENCE",
+              passport: "UK_PASSPORT",
+              visa: "UK_VISA",
+              certificate_of_sponsorship: "UK_CERTIFICATE_OF_SPONSORSHIP",
+              right_to_work: "UK_RIGHT_TO_WORK",
+              job_contract: "UK_JOB_CONTRACT",
+            };
             for (const { key } of UK_DOCUMENT_FIELDS) {
+              const documentType = sponsorshipDocumentTypes[key];
+              sponsorshipData.set(
+                "expiry_date_" + documentType,
+                ukSponsorship.expiry_dates[documentType] ?? (
+                  key === "passport" ? ukSponsorship.passport_expiry_date :
+                  key === "visa" ? ukSponsorship.visa_expiry_date : ""
+                ),
+              );
               const file = ukSponsorship[key];
               if (file) sponsorshipData.set(key, file, file.name);
             }
@@ -543,14 +577,48 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
         </div>
         <div className="uk-sponsorship-documents">
           <div className="uk-sponsorship-documents-header"><strong>Supporting documents</strong><span>{sponsorshipDocumentCount(ukSponsorship)} of 6 selected</span></div>
-          {UK_DOCUMENT_FIELDS.map(({ key, label, hint }) => <div className="uk-sponsorship-document" key={key}>
+          {UK_DOCUMENT_FIELDS.map(({ key, label, hint }) => {
+            const documentTypeByField: Record<keyof Pick<
+              UkSponsorshipForm,
+              "nationality_evidence" | "passport" | "visa" | "certificate_of_sponsorship" | "right_to_work" | "job_contract"
+            >, UkSponsorshipDocumentType> = {
+              nationality_evidence: "UK_NATIONALITY_EVIDENCE",
+              passport: "UK_PASSPORT",
+              visa: "UK_VISA",
+              certificate_of_sponsorship: "UK_CERTIFICATE_OF_SPONSORSHIP",
+              right_to_work: "UK_RIGHT_TO_WORK",
+              job_contract: "UK_JOB_CONTRACT",
+            };
+            const documentType = documentTypeByField[key];
+            const expiryValue = ukSponsorship.expiry_dates[documentType] ?? (
+              key === "passport" ? ukSponsorship.passport_expiry_date :
+              key === "visa" ? ukSponsorship.visa_expiry_date : ""
+            );
+            return <div className="uk-sponsorship-document" key={key}>
             <div className="uk-sponsorship-document-copy"><strong>{label}</strong><span>{hint}</span></div>
+            <Field label="Expiry date" hint="Optional. Leave blank if this document does not expire.">
+              <TextInput
+                type="date"
+                value={expiryValue}
+                disabled={saving}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setUkSponsorship((current) => ({
+                    ...current,
+                    expiry_dates: { ...current.expiry_dates, [documentType]: value },
+                    ...(key === "passport" ? { passport_expiry_date: value } : {}),
+                    ...(key === "visa" ? { visa_expiry_date: value } : {}),
+                  }));
+                }}
+              />
+            </Field>
             <label className="uk-sponsorship-file-control">
               <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain" disabled={saving} onChange={(event) => setUkSponsorship((current) => ({ ...current, [key]: event.target.files?.[0] ?? null }))} />
               <span>{ukSponsorship[key]?.name ?? "Choose file"}</span>
             </label>
             {ukSponsorship[key] ? <button type="button" className="uk-sponsorship-remove" disabled={saving} onClick={() => setUkSponsorship((current) => ({ ...current, [key]: null }))} aria-label={`Remove ${label}`}>Remove</button> : null}
-          </div>)}
+          </div>;
+          })}
           <p className="field-hint">Accepted: PDF, JPEG, PNG, WebP, or plain UTF-8 text. Maximum 10 MB per file. Files are validated again by the server.</p>
         </div>
         <div className="form-note"><ShieldCheck size={15} /> Sponsorship information is saved before the invitation email is sent. A failed upload will leave the profile inactive and will not send an invitation.</div>

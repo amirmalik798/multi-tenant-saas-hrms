@@ -120,6 +120,8 @@ export async function readSponsorshipUpload(request: Request): Promise<
       passportExpiryDate: string | null;
       visaExpiryDate: string | null;
       documents: ValidatedSponsorshipDocument[];
+      documentExpiryDates: Partial<Record<UkSponsorshipDocumentType, string | null>>;
+  submittedDocumentExpiryTypes: UkSponsorshipDocumentType[];
     }
   | { ok: false; status: 400 | 413; message: string }
 > {
@@ -182,6 +184,7 @@ export async function readSponsorshipUpload(request: Request): Promise<
     "passport_expiry_date",
     "visa_expiry_date",
     ...Object.values(UK_SPONSORSHIP_DOCUMENT_FIELDS),
+    ...UK_SPONSORSHIP_DOCUMENT_TYPES.map((documentType) => `expiry_date_${documentType}`),
   ]);
   if (Array.from(form.keys()).some((key) => !allowedFields.has(key))) {
     return { ok: false, status: 400, message: "The upload contains an unsupported field." };
@@ -205,6 +208,35 @@ export async function readSponsorshipUpload(request: Request): Promise<
   const visaExpiryDate = optionalDate("visa_expiry_date");
   if (passportExpiryDate === false || visaExpiryDate === false) {
     return { ok: false, status: 400, message: "Passport and visa expiry dates must be valid dates." };
+  }
+
+  const documentExpiryDates: Partial<Record<UkSponsorshipDocumentType, string | null>> = {};
+  const submittedDocumentExpiryTypes: UkSponsorshipDocumentType[] = [];
+  for (const documentType of UK_SPONSORSHIP_DOCUMENT_TYPES) {
+    const submittedDate = optionalDate(`expiry_date_${documentType}`);
+    if (submittedDate === false) {
+      return {
+        ok: false,
+        status: 400,
+        message: `The expiry date for ${documentType.replace(/^UK_/, "").replace(/_/g, " ").toLowerCase()} is invalid.`,
+      };
+    }
+    const dateFieldName = `expiry_date_${documentType}`;
+    if (form.has(dateFieldName)) {
+      submittedDocumentExpiryTypes.push(documentType);
+      documentExpiryDates[documentType] = submittedDate;
+    }
+  }
+
+  // Keep legacy passport/visa-only clients compatible. The new per-document
+  // fields take precedence when a caller explicitly submits them.
+  if (!form.has("expiry_date_UK_PASSPORT") && form.has("passport_expiry_date")) {
+    documentExpiryDates.UK_PASSPORT = passportExpiryDate;
+    submittedDocumentExpiryTypes.push("UK_PASSPORT");
+  }
+  if (!form.has("expiry_date_UK_VISA") && form.has("visa_expiry_date")) {
+    documentExpiryDates.UK_VISA = visaExpiryDate;
+    submittedDocumentExpiryTypes.push("UK_VISA");
   }
 
   const documents: ValidatedSponsorshipDocument[] = [];
@@ -236,5 +268,13 @@ export async function readSponsorshipUpload(request: Request): Promise<
     });
   }
 
-  return { ok: true, nationality, passportExpiryDate, visaExpiryDate, documents };
+  return {
+    ok: true,
+    nationality,
+    passportExpiryDate,
+    visaExpiryDate,
+    documents,
+    documentExpiryDates,
+    submittedDocumentExpiryTypes,
+  };
 }

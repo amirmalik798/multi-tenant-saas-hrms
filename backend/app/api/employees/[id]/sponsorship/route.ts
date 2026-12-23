@@ -96,6 +96,8 @@ export async function GET(_request: Request, context: RouteContext) {
          d.mime_type,
          d.size_bytes,
          TO_CHAR(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS uploaded_at,
+         d.effective_from::text AS effective_from,
+         d.effective_to::text AS effective_to,
          d.version_number
        FROM public.employees AS e
        LEFT JOIN public.employee_uk_sponsorship AS s
@@ -125,23 +127,29 @@ export async function GET(_request: Request, context: RouteContext) {
     }
 
     const first = result.rows[0];
+    const documents = result.rows
+      .filter((row) => row.document_type)
+      .map((row) => ({
+        type: row.document_type,
+        file_name: row.original_filename,
+        content_type: row.mime_type,
+        file_size_bytes: Number(row.size_bytes),
+        version_number: row.version_number,
+        uploaded_at: row.uploaded_at,
+        effective_from: row.effective_from,
+        effective_to: row.effective_to,
+        download_url: `/employees/${encodeURIComponent(id)}/sponsorship/documents/${encodeURIComponent(row.document_type)}`,
+      }));
+    const passportExpiryDate = documents.find((document) => document.type === "UK_PASSPORT")?.effective_to ?? first.passport_expiry_date;
+    const visaExpiryDate = documents.find((document) => document.type === "UK_VISA")?.effective_to ?? first.visa_expiry_date;
+
     return jsonResponse({
       sponsorship: {
         nationality: first.nationality,
-        passport_expiry_date: first.passport_expiry_date,
-        visa_expiry_date: first.visa_expiry_date,
+        passport_expiry_date: passportExpiryDate,
+        visa_expiry_date: visaExpiryDate,
         updated_at: first.updated_at,
-        documents: result.rows
-          .filter((row) => row.document_type)
-          .map((row) => ({
-            type: row.document_type,
-            file_name: row.original_filename,
-            content_type: row.mime_type,
-            file_size_bytes: Number(row.size_bytes),
-            version_number: row.version_number,
-            uploaded_at: row.uploaded_at,
-            download_url: `/employees/${encodeURIComponent(id)}/sponsorship/documents/${encodeURIComponent(row.document_type)}`,
-          })),
+        documents,
       },
     });
   } catch (error) {
@@ -207,11 +215,37 @@ export async function PUT(request: Request, context: RouteContext) {
         id,
         actor.organizationId,
         upload.nationality,
-        upload.passportExpiryDate,
-        upload.visaExpiryDate,
+        upload.submittedDocumentExpiryTypes.includes("UK_PASSPORT")
+          ? upload.documentExpiryDates.UK_PASSPORT ?? null
+          : upload.passportExpiryDate,
+        upload.submittedDocumentExpiryTypes.includes("UK_VISA")
+          ? upload.documentExpiryDates.UK_VISA ?? null
+          : upload.visaExpiryDate,
         actor.userId,
       ],
     );
+
+    for (const documentType of upload.submittedDocumentExpiryTypes) {
+      const expiryDate = upload.documentExpiryDates[documentType] ?? null;
+      const updatedDocument = await client.query(
+        `UPDATE public.employee_documents
+         SET effective_to = $4::date,
+             updated_at = NOW()
+         WHERE organization_id = $1::uuid
+           AND employee_id = $2::uuid
+           AND document_type = $3
+           AND is_current IS TRUE
+         RETURNING id`,
+        [actor.organizationId, id, documentType, expiryDate],
+      );
+
+      // A date can be captured before the matching file is uploaded. Retain
+      // passport/visa dates in the established sponsorship metadata table;
+      // other document types gain an effective_to value when their file exists.
+      if (updatedDocument.rowCount === 0 && documentType !== "UK_PASSPORT" && documentType !== "UK_VISA") {
+        continue;
+      }
+    }
 
     for (const document of upload.documents) {
       if (!isSponsorshipDocumentType(document.documentType)) {
@@ -222,8 +256,9 @@ export async function PUT(request: Request, context: RouteContext) {
         id: string;
         document_family_id: string;
         version_number: number;
+        effective_to: string | null;
       }>(
-        `SELECT id, document_family_id, version_number
+        `SELECT id, document_family_id, version_number, effective_to::text
          FROM public.employee_documents
          WHERE organization_id = $1::uuid
            AND employee_id = $2::uuid
@@ -248,11 +283,10 @@ export async function PUT(request: Request, context: RouteContext) {
         [actor.organizationId, id, document.documentType],
       );
 
-      const expiryDate = document.documentType === "UK_PASSPORT"
-        ? upload.passportExpiryDate
-        : document.documentType === "UK_VISA"
-          ? upload.visaExpiryDate
-          : null;
+      const expiryWasSubmitted = upload.submittedDocumentExpiryTypes.includes(document.documentType);
+      const expiryDate = expiryWasSubmitted
+        ? upload.documentExpiryDates[document.documentType] ?? null
+        : previous?.effective_to ?? null;
 
       const checksum = createHash("sha256").update(document.bytes).digest("hex");
 
