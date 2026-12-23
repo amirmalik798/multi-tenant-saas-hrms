@@ -14,6 +14,7 @@ const DOCUMENT_LABELS: Readonly<Record<string, string>> = {
   UK_CERTIFICATE_OF_SPONSORSHIP: "Certificate of Sponsorship",
   UK_RIGHT_TO_WORK: "Right to work",
   UK_JOB_CONTRACT: "Job contract",
+  days_until_expiry: number;
 };
 
 type ExpiringDocumentRow = {
@@ -25,7 +26,6 @@ type ExpiringDocumentRow = {
   document_type: string;
   expiry_date: string;
   local_today: string;
-  days_until_expiry: number;
 };
 
 type RecipientRow = {
@@ -301,8 +301,7 @@ export async function POST(request: Request) {
           `SELECT
              id::text AS id,
              delivery_status,
-             reminder_date::text AS reminder_date,
-             days_until_expiry
+             reminder_date::text AS reminder_date
            FROM public.employee_uk_sponsorship_expiry_email_reminders
            WHERE organization_id = $1::uuid
              AND employee_id = $2::uuid
@@ -344,8 +343,7 @@ export async function POST(request: Request) {
            RETURNING
              id::text AS id,
              delivery_status,
-             reminder_date::text AS reminder_date,
-             days_until_expiry`,
+             reminder_date::text AS reminder_date`,
           [reminder.id],
         );
 
@@ -366,7 +364,6 @@ export async function POST(request: Request) {
             employeeCode: document.employee_code || "Not recorded",
             documentLabel,
             expiryDate: document.expiry_date,
-            daysUntilExpiry: Number(claimedReminder.days_until_expiry),
             workspaceUrl,
             idempotencyKey: `uk-sponsorship-expiry/${claimedReminder.id}`,
           });
