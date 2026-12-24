@@ -424,3 +424,86 @@ button.uksp-document-status-item:disabled{cursor:default}
     font-size: 10px;
   }
 }
+
+
+/* Document metadata displayed in a dedicated row inside each evidence tile. */
+.uksp-document-status-item {
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 9px;
+  color: var(--text);
+  text-align: left;
+  opacity: 1;
+}
+
+.uksp-document-status-meta-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 10px;
+  width: 100%;
+  min-width: 0;
+  margin-top: 2px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border);
+}
+
+.uksp-document-status-meta-item {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.uksp-document-status-meta-item > small,
+.uksp-document-status-meta-status > small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.uksp-document-status-meta-item > strong {
+  display: block;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--text-strong);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+.uksp-document-status-meta-status {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+}
+
+.uksp-document-status-meta-status .status-pill {
+  flex: 0 1 auto;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .uksp-document-status-meta-row {
+    gap: 8px;
+  }
+
+  .uksp-document-status-meta-item > small,
+  .uksp-document-status-meta-status > small {
+    font-size: 9px;
+  }
+
+  .uksp-document-status-meta-item > strong {
+    font-size: 10px;
+  }
+}
