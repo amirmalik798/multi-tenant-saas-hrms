@@ -9,6 +9,7 @@ import {
   Building2,
   CalendarCheck,
   ChartNoAxesCombined,
+  Plus,
   Users,
 } from "lucide-react";
 
@@ -188,6 +189,13 @@ export function WorkspaceDashboard({ role }: { role: WorkspaceRole }) {
   if (role === "EMPLOYEE") return <EmployeeMyDayWorkspace />;
 
   const managementRole = role as ManagementRole;
+  const canCreateWorkforce = role === "ORGANIZATION_ADMIN" ||
+    (role === "HR_MANAGER" &&
+      user.permissions.includes("employee.create") &&
+      user.permissions.includes("user.invite"));
+  const createWorkforceHref = role === "ORGANIZATION_ADMIN"
+    ? "/org/employees?create=true"
+    : "/hr/employees?create=true";
 
   const hasManagerQuickNavigation = role === "HR_MANAGER" || role === "DEPARTMENT_MANAGER";
 
@@ -249,6 +257,16 @@ export function WorkspaceDashboard({ role }: { role: WorkspaceRole }) {
         initialDateRange={reportingRange}
         maxRangeDays={31}
         onFiltersChange={handleFiltersChange}
+        headerAction={canCreateWorkforce ? (
+          <Link
+            href={createWorkforceHref}
+            className="button button-primary button-md"
+            aria-label="Add workforce member"
+          >
+            <Plus size={16} aria-hidden="true" />
+            Add workforce member
+          </Link>
+        ) : undefined}
       >
         {error ? (
           <div className="error-state panel" role="alert">
