@@ -523,7 +523,7 @@ export default function DashboardPage() {
       const response = await fetch("/api/backend/auth/logout", {
         method: "POST",
       });
-      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as { message?: string };
+      const data = (normalizeEmailFields(await response.json().catch(() => ({})))) as { message?: string };
       if (!response.ok) throw new Error(data.message || "Logout failed.");
       router.replace("/");
       router.refresh();
@@ -579,7 +579,7 @@ export default function DashboardPage() {
           body: JSON.stringify({ status: nextStatus }),
         },
       );
-      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
+      const data = normalizeEmailFields(await response.json().catch(() => ({})));
 
       if (response.status === 401) {
         setCommandPaletteOpen(false);
@@ -658,7 +658,7 @@ export default function DashboardPage() {
           body: JSON.stringify({ confirmationSlug: deleteConfirmationSlug.trim() }),
         },
       );
-      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
+      const data = normalizeEmailFields(await response.json().catch(() => ({})));
 
       if (response.status === 401) {
         setDeleteActionOrganization(null);
