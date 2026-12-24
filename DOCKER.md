@@ -122,7 +122,7 @@ docker compose cp db:/tmp/crm_db.dump ./backups/crm_db-latest.dump
 After pulling a version that includes `20261224_add_uk_sponsorship_document_metadata.sql`, take a database backup first, then run this from the repository root in PowerShell:
 
 ```powershell
-Get-Content -Raw .\\backend\\scripts\\migrations\\20261224_add_uk_sponsorship_document_metadata.sql |
+Get-Content -Raw .\backend\scripts\migrations\20261224_add_uk_sponsorship_document_metadata.sql |
   docker compose --env-file .env.docker exec -T db psql -v ON_ERROR_STOP=1 -U hrms_owner -d crm_db
 ```
 
