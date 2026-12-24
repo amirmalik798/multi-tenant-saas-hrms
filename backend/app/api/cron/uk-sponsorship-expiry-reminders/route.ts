@@ -237,7 +237,8 @@ async function getExpiringDocuments(organizationId: string | null): Promise<Expi
               AND current_document.is_current IS TRUE
               AND current_document.effective_to IS NOT NULL
           )
-     all_document_expiries AS (
+      ),
+      all_document_expiries AS (
        SELECT * FROM passport_visa_expiries
        UNION
        SELECT * FROM other_document_expiries
