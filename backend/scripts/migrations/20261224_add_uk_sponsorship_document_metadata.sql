@@ -3,6 +3,13 @@ BEGIN;
 ALTER TABLE public.employee_documents
   ADD COLUMN IF NOT EXISTS sponsorship_metadata jsonb NOT NULL DEFAULT '{}'::jsonb;
 
+ALTER TABLE public.employee_uk_sponsorship
+  ADD COLUMN IF NOT EXISTS document_metadata jsonb NOT NULL DEFAULT '{}'::jsonb;
+
+ALTER TABLE public.employee_uk_sponsorship
+  ADD CONSTRAINT employee_uk_sponsorship_document_metadata_object_ck
+  CHECK (jsonb_typeof(document_metadata) = 'object');
+
 ALTER TABLE public.employee_documents
   ADD CONSTRAINT employee_documents_sponsorship_metadata_object_ck
   CHECK (jsonb_typeof(sponsorship_metadata) = 'object');
