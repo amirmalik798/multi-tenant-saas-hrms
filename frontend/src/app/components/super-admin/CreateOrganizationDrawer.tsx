@@ -503,6 +503,13 @@ export function CreateOrganizationDrawer({ open, onClose, onCreated }: CreateOrg
                     <p className="mt-1 text-xs leading-5 text-amber-100/75">The organization is created in Pending Setup. It becomes operational through the initial Organization Admin activation workflow. The invitation is sent after the organization is saved.</p>
                   </div>
                 </div>
+                <div className="flex items-start gap-3 rounded-xl border border-sky-400/20 bg-sky-500/[0.07] p-4">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-300/15 bg-sky-400/10 text-sky-200"><Icon name="clock" size={18} /></span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-sky-100">90-day free trial included</p>
+                    <p className="mt-1 text-xs leading-5 text-sky-100/75">The trial starts automatically when the organization is created. Full HRMS access is available for 90 days, with no payment required during the trial.</p>
+                  </div>
+                </div>
               </div>
             </section>
 
