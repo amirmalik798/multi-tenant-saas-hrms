@@ -118,6 +118,7 @@ type SponsorshipDocument = {
     issuingCountry?: string | null;
     placeOfIssue?: string | null;
     notes?: string | null;
+    issueDate?: string | null;
   };
   download_url: string;
 };
@@ -335,6 +336,20 @@ function documentExpiryDate(record: SponsorshipRecord, type: DocumentType): stri
   if (type === "UK_PASSPORT") return record.passport_expiry_date?.slice(0, 10) ?? null;
   if (type === "UK_VISA") return record.visa_expiry_date?.slice(0, 10) ?? null;
   return null;
+}
+
+function documentNumberValue(record: SponsorshipRecord, type: DocumentType): string | null {
+  const document = record.documents.find((item) => item.type === type);
+  const value = document?.document_number ??
+    document?.metadata?.documentNumber ??
+    record.document_metadata?.[type]?.documentNumber;
+  return value?.trim() || null;
+}
+
+function documentIssueDate(record: SponsorshipRecord, type: DocumentType): string | null {
+  const document = record.documents.find((item) => item.type === type);
+  const value = document?.metadata?.issueDate ?? record.document_metadata?.[type]?.issueDate;
+  return value?.slice(0, 10) || null;
 }
 
 function recordNeedsReview(record: SponsorshipRecord, today: string): boolean {
@@ -849,6 +864,8 @@ export function UkSponsorshipWorkspace() {
                   <div className="uksp-expiry-status-grid">
                     {DOCUMENT_FIELDS.map((definition) => {
                       const document = record.documents.find((item) => item.type === definition.type);
+                      const documentNumber = documentNumberValue(record, definition.type);
+                      const issueDate = documentIssueDate(record, definition.type);
                       const expiryDate = documentExpiryDate(record, definition.type);
                       const state = expiryState(expiryDate, today);
                       const isMissing = !document;
@@ -867,7 +884,15 @@ export function UkSponsorshipWorkspace() {
                       return (
                         <div className="uksp-expiry-status-item" key={definition.type}>
                           <span>{definition.label}</span>
-                          <strong>{expiryDate ? displayDate(expiryDate) : document ? "Not recorded" : "—"}</strong>
+                          <div style={{ display: "grid", gap: 3, minWidth: 0 }}>
+                            <strong>{expiryDate ? displayDate(expiryDate) : "Expiry: Not recorded"}</strong>
+                            <small style={{ color: "var(--muted)", overflowWrap: "anywhere" }}>
+                              Document number: {documentNumber ?? "Not recorded"}
+                            </small>
+                            <small style={{ color: "var(--muted)" }}>
+                              Issue date: {issueDate ? displayDate(issueDate) : "Not recorded"}
+                            </small>
+                          </div>
                           <StatusPill label={detailLabel} tone={tone} />
                         </div>
                       );
