@@ -207,7 +207,7 @@ export function WorkspaceDashboard({ role }: { role: WorkspaceRole }) {
             <span>QUICK NAVIGATION</span>
             <strong>Go directly to a workspace area</strong>
           </div>
-          <div className="workspace-dashboard-quick-nav-actions">
+          <div className={`workspace-dashboard-quick-nav-actions ${role === "HR_MANAGER" && canCreateWorkforce ? "has-workforce-action" : ""}`}>
             <Link href="#my-day-area" className="workspace-dashboard-quick-link">
               <span className="workspace-dashboard-quick-link-icon"><CalendarCheck size={17} /></span>
               <span className="workspace-dashboard-quick-link-copy">
@@ -224,6 +224,20 @@ export function WorkspaceDashboard({ role }: { role: WorkspaceRole }) {
               </span>
               <ArrowRight size={15} />
             </Link>
+            {role === "HR_MANAGER" && canCreateWorkforce ? (
+              <Link
+                href={createWorkforceHref}
+                className="workspace-dashboard-quick-link workspace-dashboard-quick-link-create"
+                aria-label="Add workforce member"
+              >
+                <span className="workspace-dashboard-quick-link-icon"><Plus size={17} aria-hidden="true" /></span>
+                <span className="workspace-dashboard-quick-link-copy">
+                  <strong>Add Workforce Member</strong>
+                  <small>Create A New Workforce Record</small>
+                </span>
+                <ArrowRight size={15} />
+              </Link>
+            ) : null}
           </div>
         </nav>
       ) : null}
