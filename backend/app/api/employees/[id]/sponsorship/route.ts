@@ -91,6 +91,7 @@ export async function GET(_request: Request, context: RouteContext) {
            )
          )::text AS visa_expiry_date,
          s.updated_at,
+         s.document_metadata,
          d.document_type,
          d.original_filename,
          d.mime_type,
@@ -152,6 +153,7 @@ export async function GET(_request: Request, context: RouteContext) {
         visa_expiry_date: visaExpiryDate,
         updated_at: first.updated_at,
         documents,
+        document_metadata: first.document_metadata ?? {},
       },
     });
   } catch (error) {
@@ -203,14 +205,16 @@ export async function PUT(request: Request, context: RouteContext) {
          nationality,
          passport_expiry_date,
          visa_expiry_date,
+         document_metadata,
          created_by_user_id,
          updated_by_user_id
        )
-       VALUES ($1::uuid, $2::uuid, $3, $4::date, $5::date, $6::uuid, $6::uuid)
+       VALUES ($1::uuid, $2::uuid, $3, $4::date, $5::date, $7::jsonb, $6::uuid, $6::uuid)
        ON CONFLICT (employee_id) DO UPDATE SET
          nationality = EXCLUDED.nationality,
          passport_expiry_date = EXCLUDED.passport_expiry_date,
          visa_expiry_date = EXCLUDED.visa_expiry_date,
+         document_metadata = employee_uk_sponsorship.document_metadata || EXCLUDED.document_metadata,
          updated_by_user_id = EXCLUDED.updated_by_user_id,
          updated_at = NOW()`,
       [
@@ -224,6 +228,12 @@ export async function PUT(request: Request, context: RouteContext) {
           ? upload.documentExpiryDates.UK_VISA ?? null
           : upload.visaExpiryDate,
         actor.userId,
+        JSON.stringify(Object.fromEntries(
+          upload.submittedDocumentMetadataTypes.map((documentType) => [
+            documentType,
+            upload.documentMetadata[documentType],
+          ]),
+        )),
       ],
     );
 
