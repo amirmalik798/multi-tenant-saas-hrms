@@ -109,7 +109,7 @@ function renderTransactionalEmail({ preheader, eyebrow, title, bodyHtml, footerN
         <tr><td align="center" style="padding:19px 12px 0;color:#7b8798;font-size:11px;line-height:1.65;">
           <div style="font-weight:700;color:#596a80;">HRMS Platform</div>
           <div style="margin-top:3px;">${escapeHtml(footerNote)}</div>
-          <div style="margin-top:5px;">This is an automated message. Please do not reply to this email.</div>
+          <div style="margin-top:5px;">This is an automated message from HRMS Platform.</div>
         </td></tr>
       </table>
     </td></tr>
