@@ -142,3 +142,285 @@ button.uksp-document-status-item:disabled{cursor:default}
 .uksp-document-status-thumb{order:0;flex:0 0 58px;width:100%;height:58px;min-width:0}
 .uksp-document-status-thumb img{width:100%;height:100%;object-fit:contain}
 .uksp-document-status-mark{order:0;align-self:flex-start}
+
+
+/* Readability pass: UK sponsorship directory */
+.uksp-directory {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text);
+}
+
+.uksp-directory .uksp-kicker {
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: .12em;
+}
+
+.uksp-directory-heading h2 {
+  font-size: clamp(19px, 2vw, 23px);
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+
+.uksp-directory-heading p {
+  max-width: 760px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.uksp-directory-total span {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.uksp-overview-stat-label {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.uksp-overview-stat > small {
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.uksp-directory-toolbar {
+  gap: 12px;
+  padding: 12px 14px;
+}
+
+.uksp-directory-search,
+.uksp-directory-filter {
+  min-height: 42px;
+  gap: 9px;
+  padding-inline: 12px;
+}
+
+.uksp-directory-search input,
+.uksp-directory-filter select {
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.uksp-directory-filter span {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.uksp-directory-count {
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.uksp-employee-card {
+  gap: 16px;
+  padding: 18px 19px;
+}
+
+.uksp-employee-name-line h3 {
+  font-size: 16px;
+  line-height: 1.35;
+  letter-spacing: -.015em;
+}
+
+.uksp-employee-subline,
+.uksp-employee-contact-line {
+  gap: 7px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.uksp-employee-identity-copy {
+  gap: 6px;
+}
+
+.uksp-employee-details {
+  gap: 10px;
+}
+
+.uksp-employee-detail {
+  gap: 6px;
+  padding: 10px 11px;
+}
+
+.uksp-employee-detail span {
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0;
+  font-weight: 650;
+}
+
+.uksp-employee-detail strong {
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.uksp-employee-section-heading h4 {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.uksp-employee-section-heading p {
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.uksp-employee-coverage-count strong {
+  font-size: 15px;
+  line-height: 1.3;
+}
+
+.uksp-employee-coverage-count span,
+.uksp-employee-coverage-count small {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.uksp-document-status-item {
+  gap: 7px;
+  min-height: 0;
+  padding: 9px;
+}
+
+.uksp-document-status-copy strong {
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 750;
+}
+
+.uksp-document-status-copy small {
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.uksp-document-status-mark {
+  font-size: 11px;
+}
+
+.uksp-expiry-status-item {
+  gap: 6px;
+  padding: 9px;
+}
+
+.uksp-expiry-status-item > span {
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 700;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.uksp-expiry-status-item > strong {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.uksp-expiry-status-item .status-pill {
+  font-size: 10px !important;
+  line-height: 1.35;
+}
+
+.uksp-nearest-expiry-tag span {
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .06em;
+}
+
+.uksp-nearest-expiry-tag strong {
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.uksp-employee-card-footer {
+  gap: 12px;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.uksp-employee-card-footer button {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.uksp-directory-empty strong {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.uksp-directory-empty span {
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.uksp-directory-footnote {
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+  .uksp-directory-heading {
+    gap: 12px;
+  }
+
+  .uksp-directory-heading h2 {
+    font-size: 19px;
+  }
+
+  .uksp-directory-heading p {
+    font-size: 12px;
+  }
+
+  .uksp-employee-card {
+    gap: 13px;
+    padding: 15px;
+  }
+
+  .uksp-employee-name-line h3 {
+    font-size: 15px;
+  }
+
+  .uksp-employee-subline,
+  .uksp-employee-contact-line {
+    font-size: 11px;
+  }
+
+  .uksp-employee-detail {
+    padding: 9px 10px;
+  }
+}
+
+@media (max-width: 420px) {
+  .uksp-directory-heading h2 {
+    font-size: 18px;
+  }
+
+  .uksp-overview-stat-label {
+    font-size: 11px;
+  }
+
+  .uksp-overview-stat > small {
+    font-size: 10.5px;
+  }
+
+  .uksp-employee-name-line h3 {
+    font-size: 14px;
+  }
+
+  .uksp-employee-detail span {
+    font-size: 10px;
+  }
+
+  .uksp-employee-detail strong {
+    font-size: 11px;
+  }
+
+  .uksp-document-status-copy strong {
+    font-size: 10.5px;
+  }
+
+  .uksp-document-status-copy small,
+  .uksp-expiry-status-item > span {
+    font-size: 10px;
+  }
+}
