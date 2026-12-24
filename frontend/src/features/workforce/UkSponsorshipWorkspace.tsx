@@ -147,11 +147,8 @@ type SponsorshipRecord = {
   documents: SponsorshipDocument[];
   document_metadata?: Partial<Record<DocumentType, {
     documentNumber?: string | null;
-    referenceNumber?: string | null;
     issuingAuthority?: string | null;
     issuingCountry?: string | null;
-    placeOfIssue?: string | null;
-    notes?: string | null;
     issueDate?: string | null;
     expiryDate?: string | null;
   }>>;
@@ -165,11 +162,8 @@ type SponsorshipDetail = {
   documents: SponsorshipDocument[];
   document_metadata?: Partial<Record<DocumentType, {
     documentNumber?: string | null;
-    referenceNumber?: string | null;
     issuingAuthority?: string | null;
     issuingCountry?: string | null;
-    placeOfIssue?: string | null;
-    notes?: string | null;
     issueDate?: string | null;
     expiryDate?: string | null;
   }>>;
