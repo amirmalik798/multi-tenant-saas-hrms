@@ -1,4 +1,6 @@
 "use client";
+
+import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -386,7 +388,7 @@ export default function OrganizationAdminsPage() {
           return;
         }
 
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
 
         if (isActive) {
           setUser(data.user ?? null);
@@ -431,7 +433,7 @@ export default function OrganizationAdminsPage() {
           return;
         }
 
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         if (!response.ok) {
           throw new Error(data.message || "Could not load Organization Admin accounts.");
         }
@@ -510,7 +512,7 @@ export default function OrganizationAdminsPage() {
 
         if (!response.ok) return;
 
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
 
         const candidateItems: unknown = Array.isArray(data)
           ? data
@@ -712,7 +714,7 @@ export default function OrganizationAdminsPage() {
         method: "POST",
       });
 
-      const data = (await response.json().catch(() => ({}))) as {
+      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as {
         message?: string;
       };
 
@@ -799,7 +801,7 @@ export default function OrganizationAdminsPage() {
           adminCity: replacementAdminCity.trim(),
         }),
       });
-      const data = (await response.json().catch(() => ({}))) as { message?: string; emailSent?: boolean };
+      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as { message?: string; emailSent?: boolean };
       if (response.status === 401) {
         router.replace("/");
         return;
@@ -883,7 +885,7 @@ export default function OrganizationAdminsPage() {
         },
       );
 
-      const data = (await response.json().catch(() => ({}))) as {
+      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as {
         message?: string;
       };
 
@@ -920,7 +922,7 @@ export default function OrganizationAdminsPage() {
           cache: "no-store",
         });
         if (refreshResponse.ok) {
-          const refreshData = await refreshResponse.json();
+          const refreshData = normalizeEmailFields(await refreshResponse.json());
           if (Array.isArray(refreshData.organizationAdmins)) {
             const refreshedAdmins = refreshData.organizationAdmins as OrganizationAdmin[];
             setAdmins(refreshedAdmins);
