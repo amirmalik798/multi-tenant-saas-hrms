@@ -5090,18 +5090,23 @@ body {
 .uk-sponsorship-documents{display:grid;gap:10px;margin-top:18px}
 .uk-sponsorship-documents-header{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--text-strong);font-size:12px}
 .uk-sponsorship-documents-header span{color:var(--muted);font-size:10px;font-weight:650}
-.uk-sponsorship-document{display:grid;grid-template-columns:minmax(110px,1fr) minmax(150px,180px) minmax(120px,150px);align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface,transparent)}
-.uk-sponsorship-document-copy{display:grid;gap:3px;min-width:0}
-.uk-sponsorship-document-copy strong{color:var(--text-strong);font-size:11px;overflow-wrap:anywhere}
-.uk-sponsorship-document-copy span{color:var(--muted);font-size:10px;line-height:1.4;overflow-wrap:anywhere}
-.uk-sponsorship-file-actions{display:flex;align-items:center;gap:5px;min-width:0;max-width:100%}
+.uk-sponsorship-document{display:grid;gap:12px;min-width:0;padding:13px;border:1px solid var(--border);border-radius:10px;background:var(--surface,transparent)}
+.uk-sponsorship-document-header{display:flex;align-items:center;justify-content:space-between;gap:14px;min-width:0}
+.uk-sponsorship-document-copy{display:grid;flex:1 1 auto;gap:4px;min-width:0}
+.uk-sponsorship-document-copy strong{color:var(--text-strong);font-size:12px;line-height:1.35;overflow-wrap:anywhere}
+.uk-sponsorship-document-copy span{color:var(--muted);font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.uk-sponsorship-document-metadata{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 12px;min-width:0}
+.uk-sponsorship-document-metadata>.field{min-width:0}
+.uk-sponsorship-document-metadata .field-hint{max-width:100%;line-height:1.4}
+.uk-sponsorship-document-metadata .text-input{min-width:0;width:100%}
+.uk-sponsorship-file-actions{display:flex;align-items:center;flex:0 1 210px;gap:5px;width:min(210px,48%);min-width:0;max-width:100%}
 .uk-sponsorship-file-control{position:relative;display:block;flex:1 1 0;min-width:0;max-width:100%;overflow:hidden}
 .uk-sponsorship-file-control input{position:absolute;inset:0;width:100%;height:100%;min-width:0;opacity:0;cursor:pointer}
 .uk-sponsorship-file-control span{display:block;width:100%;min-width:0;max-width:100%;overflow:hidden;padding:8px 10px;border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
 .uk-sponsorship-file-control:focus-within span{outline:2px solid var(--accent);outline-offset:2px}
 .uk-sponsorship-remove{flex:0 0 auto;padding:5px 7px;border:0;background:transparent;color:var(--muted);font-size:10px;cursor:pointer}
 .uk-sponsorship-remove:hover{color:var(--danger,#d34b4b)}
-@media(max-width:620px){.uk-sponsorship-section{padding:12px}.uk-sponsorship-document{grid-template-columns:minmax(0,1fr)}.uk-sponsorship-document-copy,.uk-sponsorship-document>.field,.uk-sponsorship-file-actions{grid-column:1/-1}.uk-sponsorship-file-actions{width:100%}.uk-sponsorship-file-control{min-width:0}}
+@media(max-width:620px){.uk-sponsorship-section{padding:12px}.uk-sponsorship-document-header{align-items:stretch;flex-direction:column;gap:10px}.uk-sponsorship-document-metadata{grid-template-columns:minmax(0,1fr)}.uk-sponsorship-file-actions{width:100%;flex-basis:auto}.uk-sponsorship-file-control{min-width:0}}
 
 /* Organization setup/settings uses its own scroll region so the workspace
    header stays available while every settings section remains reachable. */
