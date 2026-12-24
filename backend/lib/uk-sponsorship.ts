@@ -46,6 +46,33 @@ export type ValidatedSponsorshipDocument = {
   bytes: Buffer;
 };
 
+export type SponsorshipDocumentMetadata = {
+  documentNumber: string | null;
+  referenceNumber: string | null;
+  issuingAuthority: string | null;
+  issuingCountry: string | null;
+  placeOfIssue: string | null;
+  notes: string | null;
+  issueDate: string | null;
+};
+
+const SPONSORSHIP_METADATA_FIELDS = [
+  "document_number",
+  "reference_number",
+  "issuing_authority",
+  "issuing_country",
+  "place_of_issue",
+  "notes",
+  "issue_date",
+] as const;
+
+function normalizeMetadataText(value: FormDataEntryValue | null, maxLength: number): string | null | false {
+  if (value === null || value === "") return null;
+  if (typeof value !== "string") return false;
+  const normalized = value.trim().replace(/\\s+/g, " ");
+  return normalized.length <= maxLength ? (normalized || null) : false;
+}
+
 export function isUkCountry(value: unknown): boolean {
   return typeof value === "string" &&
     ["united kingdom", "uk", "gb"].includes(value.trim().toLowerCase());
@@ -121,6 +148,7 @@ export async function readSponsorshipUpload(request: Request): Promise<
       visaExpiryDate: string | null;
       documents: ValidatedSponsorshipDocument[];
       documentExpiryDates: Partial<Record<UkSponsorshipDocumentType, string | null>>;
+      documentMetadata: Partial<Record<UkSponsorshipDocumentType, SponsorshipDocumentMetadata>>;
   submittedDocumentExpiryTypes: UkSponsorshipDocumentType[];
     }
   | { ok: false; status: 400 | 413; message: string }
@@ -185,6 +213,9 @@ export async function readSponsorshipUpload(request: Request): Promise<
     "visa_expiry_date",
     ...Object.values(UK_SPONSORSHIP_DOCUMENT_FIELDS),
     ...UK_SPONSORSHIP_DOCUMENT_TYPES.map((documentType) => `expiry_date_${documentType}`),
+    ...UK_SPONSORSHIP_DOCUMENT_TYPES.flatMap((documentType) =>
+      SPONSORSHIP_METADATA_FIELDS.map((field) => `${field}_${documentType}`),
+    ),
   ]);
   if (Array.from(form.keys()).some((key) => !allowedFields.has(key))) {
     return { ok: false, status: 400, message: "The upload contains an unsupported field." };
@@ -239,6 +270,32 @@ export async function readSponsorshipUpload(request: Request): Promise<
     submittedDocumentExpiryTypes.push("UK_VISA");
   }
 
+  const documentMetadata: Partial<Record<UkSponsorshipDocumentType, SponsorshipDocumentMetadata>> = {};
+  for (const documentType of UK_SPONSORSHIP_DOCUMENT_TYPES) {
+    const field = (name: typeof SPONSORSHIP_METADATA_FIELDS[number]) => form.get(`${name}_${documentType}`);
+    const documentNumber = normalizeMetadataText(field("document_number"), 120);
+    const referenceNumber = normalizeMetadataText(field("reference_number"), 120);
+    const issuingAuthority = normalizeMetadataText(field("issuing_authority"), 160);
+    const issuingCountry = normalizeMetadataText(field("issuing_country"), 120);
+    const placeOfIssue = normalizeMetadataText(field("place_of_issue"), 160);
+    const notes = normalizeMetadataText(field("notes"), 1000);
+    const rawIssueDate = field("issue_date");
+    const issueDate = rawIssueDate === null || rawIssueDate === "" ? null :
+      typeof rawIssueDate === "string" && isValidIsoDate(rawIssueDate) ? rawIssueDate : false;
+    if ([documentNumber, referenceNumber, issuingAuthority, issuingCountry, placeOfIssue, notes].includes(false) || issueDate === false) {
+      return { ok: false, status: 400, message: `Invalid metadata for ${documentType.replace(/^UK_/, "").replace(/_/g, " ").toLowerCase()}.` };
+    }
+    documentMetadata[documentType] = {
+      documentNumber: documentNumber as string | null,
+      referenceNumber: referenceNumber as string | null,
+      issuingAuthority: issuingAuthority as string | null,
+      issuingCountry: issuingCountry as string | null,
+      placeOfIssue: placeOfIssue as string | null,
+      notes: notes as string | null,
+      issueDate: issueDate as string | null,
+    };
+  }
+
   const documents: ValidatedSponsorshipDocument[] = [];
   for (const [documentType, field] of Object.entries(UK_SPONSORSHIP_DOCUMENT_FIELDS) as [UkSponsorshipDocumentType, string][]) {
     const value = form.get(field);
@@ -275,6 +332,7 @@ export async function readSponsorshipUpload(request: Request): Promise<
     visaExpiryDate,
     documents,
     documentExpiryDates,
+    documentMetadata,
     submittedDocumentExpiryTypes,
   };
 }
