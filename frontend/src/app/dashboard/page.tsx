@@ -1,4 +1,6 @@
 "use client";
+
+import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { KeyRound } from "lucide-react";
@@ -335,7 +337,7 @@ export default function DashboardPage() {
           router.replace("/");
           return;
         }
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         if (isActive) setUser(data.user ?? null);
       } catch {
         if (isActive) router.replace("/");
@@ -390,7 +392,7 @@ export default function DashboardPage() {
           return;
         }
         if (!response.ok) throw new Error("Could not load dashboard statistics.");
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         if (!data.stats) throw new Error("The statistics response was invalid.");
         if (isActive) {
           setStatsData(data.stats);
@@ -423,7 +425,7 @@ export default function DashboardPage() {
           return;
         }
         if (!response.ok) throw new Error("Could not load organizations.");
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         const items = Array.isArray(data) ? data : data.organizations;
         if (!Array.isArray(items)) throw new Error("The organizations response was invalid.");
         if (isActive) {
@@ -473,7 +475,7 @@ export default function DashboardPage() {
           return;
         }
         if (!response.ok) throw new Error("Could not load organizations.");
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         if (!Array.isArray(data.organizations)) {
           throw new Error("The organizations response was invalid.");
         }
@@ -521,7 +523,7 @@ export default function DashboardPage() {
       const response = await fetch("/api/backend/auth/logout", {
         method: "POST",
       });
-      const data = (await response.json().catch(() => ({}))) as { message?: string };
+      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as { message?: string };
       if (!response.ok) throw new Error(data.message || "Logout failed.");
       router.replace("/");
       router.refresh();
@@ -577,7 +579,7 @@ export default function DashboardPage() {
           body: JSON.stringify({ status: nextStatus }),
         },
       );
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
 
       if (response.status === 401) {
         setCommandPaletteOpen(false);
@@ -656,7 +658,7 @@ export default function DashboardPage() {
           body: JSON.stringify({ confirmationSlug: deleteConfirmationSlug.trim() }),
         },
       );
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
 
       if (response.status === 401) {
         setDeleteActionOrganization(null);
