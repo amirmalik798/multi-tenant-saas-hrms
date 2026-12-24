@@ -167,6 +167,7 @@ type SponsorshipDetail = {
     placeOfIssue?: string | null;
     notes?: string | null;
     issueDate?: string | null;
+    expiryDate?: string | null;
   }>>;
 };
 
@@ -280,9 +281,14 @@ function missingCoreDocuments(documents: SponsorshipDocument[]): number {
 }
 
 function documentExpiryValues(record: SponsorshipRecord): { type: DocumentType; date: string }[] {
-  return record.documents
-    .filter((document): document is SponsorshipDocument & { effective_to: string } => Boolean(document.effective_to))
-    .map((document) => ({ type: document.type, date: document.effective_to.slice(0, 10) }));
+  const values = new Map<DocumentType, string>();
+  for (const document of record.documents) {
+    if (document.effective_to) values.set(document.type, document.effective_to.slice(0, 10));
+  }
+  for (const [type, metadata] of Object.entries(record.document_metadata ?? {}) as [DocumentType, { expiryDate?: string | null }][]) {
+    if (!values.has(type) && metadata?.expiryDate) values.set(type, metadata.expiryDate.slice(0, 10));
+  }
+  return Array.from(values, ([type, date]) => ({ type, date }));
 }
 
 function recordExpiryStates(record: SponsorshipRecord, today: string) {
@@ -526,6 +532,11 @@ export function UkSponsorshipWorkspace() {
         .filter((document) => document.effective_to)
         .map((document) => [document.type, document.effective_to!.slice(0, 10)]),
     ) as Partial<Record<DocumentType, string>>;
+    for (const [type, metadata] of Object.entries(sponsorship.document_metadata ?? {}) as [DocumentType, { expiryDate?: string | null }][]) {
+      if (!initialDocumentExpiryDates[type] && metadata?.expiryDate) {
+        initialDocumentExpiryDates[type] = metadata.expiryDate.slice(0, 10);
+      }
+    }
     if (!initialDocumentExpiryDates.UK_PASSPORT && sponsorship.passport_expiry_date) {
       initialDocumentExpiryDates.UK_PASSPORT = sponsorship.passport_expiry_date.slice(0, 10);
     }
