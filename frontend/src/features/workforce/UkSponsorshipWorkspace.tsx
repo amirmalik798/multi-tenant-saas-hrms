@@ -159,6 +159,15 @@ type SponsorshipDetail = {
   passport_expiry_date: string | null;
   visa_expiry_date: string | null;
   documents: SponsorshipDocument[];
+  document_metadata?: Partial<Record<DocumentType, {
+    documentNumber?: string | null;
+    referenceNumber?: string | null;
+    issuingAuthority?: string | null;
+    issuingCountry?: string | null;
+    placeOfIssue?: string | null;
+    notes?: string | null;
+    issueDate?: string | null;
+  }>>;
 };
 
 type FilterKey = "ALL" | "COMPLETE" | "EXPIRING" | "EXPIRED" | "MISSING";
@@ -429,6 +438,10 @@ export function UkSponsorshipWorkspace() {
         record.city ?? "",
         record.country ?? "",
         record.nationality ?? "",
+        ...Object.values(record.document_metadata ?? {}).flatMap((metadata) => [
+          metadata?.documentNumber ?? "",
+          metadata?.referenceNumber ?? "",
+        ]),
         ...record.documents.flatMap((document) => [
           document.document_number ?? "",
           document.reference_number ?? "",
@@ -521,15 +534,17 @@ export function UkSponsorshipWorkspace() {
     }
     setDocumentExpiryDates(initialDocumentExpiryDates);
     const initialMetadata: DocumentMetadataState = {};
-    for (const document of sponsorship.documents) {
-      initialMetadata[document.type] = {
-        documentNumber: document.metadata?.documentNumber ?? document.document_number ?? "",
-        referenceNumber: document.metadata?.referenceNumber ?? document.reference_number ?? "",
-        issuingAuthority: document.metadata?.issuingAuthority ?? "",
-        issuingCountry: document.metadata?.issuingCountry ?? "",
-        placeOfIssue: document.metadata?.placeOfIssue ?? "",
-        notes: document.metadata?.notes ?? "",
-        issueDate: document.effective_from?.slice(0, 10) ?? "",
+    for (const definition of DOCUMENT_FIELDS) {
+      const saved = sponsorship.document_metadata?.[definition.type];
+      const uploaded = sponsorship.documents.find((document) => document.type === definition.type);
+      initialMetadata[definition.type] = {
+        documentNumber: saved?.documentNumber ?? uploaded?.metadata?.documentNumber ?? uploaded?.document_number ?? "",
+        referenceNumber: saved?.referenceNumber ?? uploaded?.metadata?.referenceNumber ?? uploaded?.reference_number ?? "",
+        issuingAuthority: saved?.issuingAuthority ?? uploaded?.metadata?.issuingAuthority ?? "",
+        issuingCountry: saved?.issuingCountry ?? uploaded?.metadata?.issuingCountry ?? "",
+        placeOfIssue: saved?.placeOfIssue ?? uploaded?.metadata?.placeOfIssue ?? "",
+        notes: saved?.notes ?? uploaded?.metadata?.notes ?? "",
+        issueDate: saved?.issueDate ?? uploaded?.effective_from?.slice(0, 10) ?? "",
       };
     }
     setDocumentMetadata(initialMetadata);
@@ -680,7 +695,7 @@ export function UkSponsorshipWorkspace() {
         <div className="uksp-directory-toolbar">
           <label className="uksp-directory-search">
             <SponsorshipIcon name="search" size={15} />
-            <input aria-label="Search UK sponsorship records" placeholder="Search employee, code, email or nationality…" value={search} onChange={(event) => setSearch(event.target.value)} />
+            <input aria-label="Search UK sponsorship records" placeholder="Search employee, passport number, visa number, CoS reference or document number…" value={search} onChange={(event) => setSearch(event.target.value)} />
           </label>
           <label className="uksp-directory-filter">
             <span>View</span>
