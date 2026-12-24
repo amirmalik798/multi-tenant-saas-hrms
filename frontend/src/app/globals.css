@@ -70,6 +70,12 @@ input[aria-label*="email" i],
 a[href^="mailto:"] {
   text-transform: lowercase !important;
 }
+.email-address {
+  display: inline;
+  overflow-wrap: anywhere;
+  text-transform: lowercase !important;
+}
+
 input::placeholder, textarea::placeholder { text-transform: capitalize; }
 .uppercase { text-transform: capitalize !important; }
 .min-w-0 { min-width: 0; }
