@@ -110,14 +110,10 @@ type SponsorshipDocument = {
   effective_from?: string | null;
   effective_to?: string | null;
   document_number?: string | null;
-  reference_number?: string | null;
   metadata?: {
     documentNumber?: string | null;
-    referenceNumber?: string | null;
     issuingAuthority?: string | null;
     issuingCountry?: string | null;
-    placeOfIssue?: string | null;
-    notes?: string | null;
     issueDate?: string | null;
   };
   download_url: string;
@@ -125,11 +121,8 @@ type SponsorshipDocument = {
 
 type DocumentMetadataField =
   | "documentNumber"
-  | "referenceNumber"
   | "issuingAuthority"
   | "issuingCountry"
-  | "placeOfIssue"
-  | "notes"
   | "issueDate";
 type DocumentMetadataState = Partial<Record<DocumentType, Partial<Record<DocumentMetadataField, string>>>>;
 
@@ -473,13 +466,10 @@ export function UkSponsorshipWorkspace() {
         record.nationality ?? "",
         ...Object.values(record.document_metadata ?? {}).flatMap((metadata) => [
           metadata?.documentNumber ?? "",
-          metadata?.referenceNumber ?? "",
         ]),
         ...record.documents.flatMap((document) => [
           document.document_number ?? "",
-          document.reference_number ?? "",
           document.metadata?.documentNumber ?? "",
-          document.metadata?.referenceNumber ?? "",
         ]),
       ].some((value) => value.toLowerCase().includes(query));
       if (!matchesQuery) return false;
@@ -577,11 +567,8 @@ export function UkSponsorshipWorkspace() {
       const uploaded = sponsorship.documents.find((document) => document.type === definition.type);
       initialMetadata[definition.type] = {
         documentNumber: saved?.documentNumber ?? uploaded?.metadata?.documentNumber ?? uploaded?.document_number ?? "",
-        referenceNumber: saved?.referenceNumber ?? uploaded?.metadata?.referenceNumber ?? uploaded?.reference_number ?? "",
         issuingAuthority: saved?.issuingAuthority ?? uploaded?.metadata?.issuingAuthority ?? "",
         issuingCountry: saved?.issuingCountry ?? uploaded?.metadata?.issuingCountry ?? "",
-        placeOfIssue: saved?.placeOfIssue ?? uploaded?.metadata?.placeOfIssue ?? "",
-        notes: saved?.notes ?? uploaded?.metadata?.notes ?? "",
         issueDate: saved?.issueDate ?? uploaded?.effective_from?.slice(0, 10) ?? "",
       };
     }
@@ -630,11 +617,8 @@ export function UkSponsorshipWorkspace() {
         const metadata = documentMetadata[definition.type] ?? {};
         body.set("issue_date_" + definition.type, metadata.issueDate ?? "");
         body.set("document_number_" + definition.type, metadata.documentNumber ?? "");
-        body.set("reference_number_" + definition.type, metadata.referenceNumber ?? "");
         body.set("issuing_authority_" + definition.type, metadata.issuingAuthority ?? "");
         body.set("issuing_country_" + definition.type, metadata.issuingCountry ?? "");
-        body.set("place_of_issue_" + definition.type, metadata.placeOfIssue ?? "");
-        body.set("notes_" + definition.type, metadata.notes ?? "");
       }
       for (const field of DOCUMENT_FIELDS) {
         const file = files[field.field];
