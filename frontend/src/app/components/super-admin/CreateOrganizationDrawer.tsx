@@ -67,11 +67,11 @@ export function CreateOrganizationDrawer({ open, onClose, onCreated }: CreateOrg
   const [organizationAdminEmail, setOrganizationAdminEmail] = useState("");
   const [adminFirstName, setAdminFirstName] = useState("");
   const [adminLastName, setAdminLastName] = useState("");
-  const [adminCountry, setAdminCountry] = useState("Rwanda");
+  const [adminCountry, setAdminCountry] = useState("");
   const [adminCity, setAdminCity] = useState("");
-  const [adminPhone, setAdminPhone] = useState("+250 ");
-  const [organizationCountry, setOrganizationCountry] = useState("Rwanda");
-  const [contactPhone, setContactPhone] = useState("+250 ");
+  const [adminPhone, setAdminPhone] = useState("");
+  const [organizationCountry, setOrganizationCountry] = useState("");
+  const [contactPhone, setContactPhone] = useState("");
   const [address, setAddress] = useState("");
   const [createdOrganizationId, setCreatedOrganizationId] = useState("");
   const [createdOrganizationName, setCreatedOrganizationName] = useState("");
@@ -101,7 +101,7 @@ export function CreateOrganizationDrawer({ open, onClose, onCreated }: CreateOrg
   const addressIsValid = address.trim().length >= 3;
   const completion = useMemo(() => [nameIsValid, slugIsValid, emailIsValid, adminEmailIsValid, countryIsValid, phoneIsValid, addressIsValid, adminFirstNameIsValid, adminLastNameIsValid, adminCountryIsValid, adminCityIsValid, adminPhoneIsValid], [nameIsValid, slugIsValid, emailIsValid, adminEmailIsValid, countryIsValid, phoneIsValid, addressIsValid, adminFirstNameIsValid, adminLastNameIsValid, adminCountryIsValid, adminCityIsValid, adminPhoneIsValid]);
   const completedCount = completion.filter(Boolean).length;
-  const hasUnsavedInput = Boolean(name || slug || contactEmail || organizationAdminEmail || adminFirstName || adminLastName || adminCity || (adminCountry && adminCountry !== "Rwanda") || (adminPhone.trim() && adminPhone.trim() !== "+250") || (organizationCountry && organizationCountry !== "Rwanda") || (contactPhone.trim() && contactPhone.trim() !== "+250") || address);
+  const hasUnsavedInput = Boolean(name || slug || contactEmail || organizationAdminEmail || adminFirstName || adminLastName || adminCity || Boolean(adminCountry) || Boolean(adminPhone.trim()) || Boolean(organizationCountry) || Boolean(contactPhone.trim()) || address);
   const organizationAlreadyCreated = Boolean(createdOrganizationId);
 
   const resetForm = useCallback(() => {
@@ -112,11 +112,11 @@ export function CreateOrganizationDrawer({ open, onClose, onCreated }: CreateOrg
     setOrganizationAdminEmail("");
     setAdminFirstName("");
     setAdminLastName("");
-    setAdminCountry("Rwanda");
+    setAdminCountry("");
     setAdminCity("");
-    setAdminPhone("+250 ");
-    setOrganizationCountry("Rwanda");
-    setContactPhone("+250 ");
+    setAdminPhone("");
+    setOrganizationCountry("");
+    setContactPhone("");
     setAddress("");
     setCreatedOrganizationId("");
     setCreatedOrganizationName("");
@@ -438,7 +438,7 @@ export function CreateOrganizationDrawer({ open, onClose, onCreated }: CreateOrg
                 </div>
                 <div>
                   <label htmlFor="create-org-phone" className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-200"><span>Organization contact phone <span className="text-rose-400">*</span></span><FieldStatus complete={phoneIsValid} invalid={contactPhone.length > 0 && !phoneIsValid} /></label>
-                  <input id="create-org-phone" name="contactPhone" type="tel" autoComplete="tel" required maxLength={30} disabled={isSubmitting || organizationAlreadyCreated} value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} placeholder="e.g. +250 788 123 456" aria-invalid={contactPhone.length > 0 && !phoneIsValid} aria-describedby="create-org-phone-help" className={`${inputClass(phoneIsValid, contactPhone.length > 0 && !phoneIsValid)} h-12 text-[15px] tabular-nums`} />
+                  <input id="create-org-phone" name="contactPhone" type="tel" autoComplete="tel" required maxLength={30} disabled={isSubmitting || organizationAlreadyCreated} value={contactPhone} onChange={(event) => setContactPhone(event.target.value)} placeholder="Include country calling code" aria-invalid={contactPhone.length > 0 && !phoneIsValid} aria-describedby="create-org-phone-help" className={`${inputClass(phoneIsValid, contactPhone.length > 0 && !phoneIsValid)} h-12 text-[15px] tabular-nums`} />
                   <p id="create-org-phone-help" className={`mt-2 text-xs leading-5 ${contactPhone.length > 0 && !phoneIsValid ? "text-rose-300" : "text-slate-400"}`}>{contactPhone.length > 0 && !phoneIsValid ? "Enter at least 7 digits. Spaces, +, parentheses, periods, and hyphens are allowed." : "Include the country calling code. Changing the country updates the prefix while preserving the subscriber number when possible."}</p>
                 </div>
                 <div>
@@ -488,7 +488,7 @@ export function CreateOrganizationDrawer({ open, onClose, onCreated }: CreateOrg
                   </div>
                   <div>
                     <label htmlFor="create-org-admin-phone" className="flex items-center justify-between gap-2 text-sm font-semibold text-slate-200"><span>Administrator phone <span className="text-rose-400">*</span></span><FieldStatus complete={adminPhoneIsValid} invalid={adminPhone.length > 0 && !adminPhoneIsValid} /></label>
-                    <input id="create-org-admin-phone" name="adminPhone" type="tel" required maxLength={50} autoComplete="tel" disabled={isSubmitting || organizationAlreadyCreated} value={adminPhone} onChange={(event) => setAdminPhone(event.target.value)} placeholder="e.g. +250 788 123 456" aria-invalid={adminPhone.length > 0 && !adminPhoneIsValid} className={`${inputClass(adminPhoneIsValid, adminPhone.length > 0 && !adminPhoneIsValid)} h-12 tabular-nums`} />
+                    <input id="create-org-admin-phone" name="adminPhone" type="tel" required maxLength={50} autoComplete="tel" disabled={isSubmitting || organizationAlreadyCreated} value={adminPhone} onChange={(event) => setAdminPhone(event.target.value)} placeholder="Include country calling code" aria-invalid={adminPhone.length > 0 && !adminPhoneIsValid} className={`${inputClass(adminPhoneIsValid, adminPhone.length > 0 && !adminPhoneIsValid)} h-12 tabular-nums`} />
                   </div>
                 </div>
                 <div>
