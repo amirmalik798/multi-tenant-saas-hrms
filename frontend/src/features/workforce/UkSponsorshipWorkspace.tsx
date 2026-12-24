@@ -1,4 +1,5 @@
 "use client";
+import { EmailAddress } from "@/components/ui/EmailAddress";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
@@ -1162,7 +1163,7 @@ export function UkSponsorshipWorkspace() {
                       </div>
                       <div className="uksp-employee-subline">
                         <span>{record.employee_code || "No employee code"}</span>
-                        <span>{record.email || "No work email"}</span>
+                        <span>{record.email ? <EmailAddress value={record.email} /> : "No work email"}</span>
                       </div>
                       <div className="uksp-employee-contact-line">
                         {record.phone ? <a href={`tel:${record.phone}`}>{record.phone}</a> : <span>Phone not recorded</span>}
@@ -1311,7 +1312,7 @@ export function UkSponsorshipWorkspace() {
         open={drawerOpen}
         width="wide"
         title={selectedRecord ? selectedRecord.first_name + " " + selectedRecord.last_name : "UK sponsorship record"}
-        description={selectedRecord ? selectedRecord.employee_code + " · " + selectedRecord.email : "Manage UK sponsorship metadata and evidence."}
+        description={selectedRecord ? <>{selectedRecord.employee_code} · <EmailAddress value={selectedRecord.email} /></> : "Manage UK sponsorship metadata and evidence."}
         onClose={() => { if (!saving && !profileSaving && !archivingType) setDrawerOpen(false); }}
         footer={<>
           <Button variant="secondary" disabled={saving || profileSaving || Boolean(archivingType)} onClick={() => setDrawerOpen(false)}>Close</Button>
