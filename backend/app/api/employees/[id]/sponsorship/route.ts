@@ -67,6 +67,23 @@ export async function GET(_request: Request, context: RouteContext) {
   try {
     const result = await pool.query(
       `SELECT
+         e.employee_code,
+         e.first_name,
+         e.last_name,
+         e.email,
+         e.phone,
+         e.country,
+         e.city,
+         e.designation,
+         e.joining_date::text AS joining_date,
+         e.department_id::text AS department_id,
+         e.manager_id::text AS manager_id,
+         workforce_role.name AS workforce_role,
+         department_record.name AS department_name,
+         NULLIF(TRIM(CONCAT_WS(' ', profile_manager.first_name, profile_manager.last_name)), '') AS manager_name,
+         e.emergency_contact_name,
+         e.emergency_contact_relationship,
+         e.emergency_contact_phone,
          s.nationality,
          COALESCE(
            s.passport_expiry_date,
@@ -105,6 +122,16 @@ export async function GET(_request: Request, context: RouteContext) {
        LEFT JOIN public.employee_uk_sponsorship AS s
          ON s.organization_id = e.organization_id
         AND s.employee_id = e.id
+       LEFT JOIN public.roles AS workforce_role
+         ON workforce_role.id = e.workforce_role_id
+        AND workforce_role.organization_id = e.organization_id
+        AND workforce_role.scope = 'ORGANIZATION'
+       LEFT JOIN public.departments AS department_record
+         ON department_record.id = e.department_id
+        AND department_record.organization_id = e.organization_id
+       LEFT JOIN public.employees AS profile_manager
+         ON profile_manager.id = e.manager_id
+        AND profile_manager.organization_id = e.organization_id
        LEFT JOIN public.employee_documents AS d
          ON d.organization_id = e.organization_id
         AND d.employee_id = e.id
@@ -148,6 +175,25 @@ export async function GET(_request: Request, context: RouteContext) {
 
     return jsonResponse({
       sponsorship: {
+        employee_profile: {
+          employee_code: first.employee_code,
+          first_name: first.first_name,
+          last_name: first.last_name,
+          email: first.email,
+          phone: first.phone,
+          country: first.country,
+          city: first.city,
+          designation: first.designation,
+          joining_date: first.joining_date,
+          workforce_role: first.workforce_role,
+          department_id: first.department_id,
+          department_name: first.department_name,
+          manager_id: first.manager_id,
+          manager_name: first.manager_name,
+          emergency_contact_name: first.emergency_contact_name,
+          emergency_contact_relationship: first.emergency_contact_relationship,
+          emergency_contact_phone: first.emergency_contact_phone,
+        },
         nationality: first.nationality,
         passport_expiry_date: passportExpiryDate,
         visa_expiry_date: visaExpiryDate,
