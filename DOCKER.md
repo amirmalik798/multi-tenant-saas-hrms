@@ -133,7 +133,7 @@ The migration adds structured metadata storage to the existing sponsorship and e
 After pulling a version that includes `20261224_remove_unused_uk_sponsorship_metadata_fields.sql`, back up the database, then run this from the repository root in PowerShell:
 
 ```powershell
-Get-Content -Raw .\\backend\\scripts\\migrations\\20261224_remove_unused_uk_sponsorship_metadata_fields.sql |
+Get-Content -Raw .\backend\scripts\migrations\20261224_remove_unused_uk_sponsorship_metadata_fields.sql |
   docker compose --env-file .env.docker exec -T db psql -v ON_ERROR_STOP=1 -U hrms_owner -d crm_db
 ```
 
