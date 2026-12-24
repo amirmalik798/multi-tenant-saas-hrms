@@ -177,18 +177,26 @@ export function LicenseWorkspace() {
   }
 
   const statusLabel = license?.status || "UNKNOWN";
-  const statusDetail = license?.canAccess ? "Your organization can access the HRMS workspace." : license?.restrictionReason || "Access is restricted until the license is activated or renewed.";
+  const isFreeTrial = license?.activationSource === "TRIAL";
+  const statusHeading = isFreeTrial && license?.canAccess ? "90-day free trial" : statusLabel.replaceAll("_", " ");
+  const statusDetail = isFreeTrial && license?.canAccess
+    ? "Your organization has full HRMS access during its 90-day free trial. No payment is required until the trial ends."
+    : isFreeTrial
+      ? "Your 90-day free trial has ended. Submit payment proof to request a paid license."
+      : license?.canAccess
+        ? "Your organization can access the HRMS workspace."
+        : license?.restrictionReason || "Access is restricted until the license is activated or renewed.";
 
   return <>
-    <PageHeader eyebrow="Organization" title="License & payments" description="Review your subscription status and submit payment proof for verification." />
+    <PageHeader eyebrow="Organization" title="License & payments" description="Review your subscription status, free-trial period and payment history." />
     {error ? <div className="form-error" role="alert" style={{ marginBottom: 13 }}>{error} The payment and license status will retry automatically.</div> : null}
     {notice ? <div className="success-callout" role="status" style={{ marginBottom: 13 }}><CheckCircle2 size={15} />{notice}</div> : null}
     {loading && !license ? <div className="loading-state">Loading your license…</div> : null}
     {license ? <>
       <Panel className="license-status-panel panel-pad">
-        <div className="license-status-head"><span className="license-status-icon"><ShieldCheck size={21} /></span><div><p className="eyebrow">SUBSCRIPTION STATUS</p><h2>{statusLabel.replaceAll("_", " ")}</h2><p>{statusDetail}</p></div><StatusBadge value={statusLabel} /></div>
-        <div className="license-facts"><div><span>Valid from</span><strong>{dateTime(license.startsAt, timeZone)}</strong></div><div><span>Expires</span><strong>{dateTime(license.expiresAt, timeZone)}</strong></div><div><span>Remaining days</span><strong>{Math.max(0, license.remainingDays).toLocaleString()}</strong></div><div><span>Activation source</span><strong>{license.activationSource?.replaceAll("_", " ") || "Not activated"}</strong></div></div>
-        <div className="license-action-row"><p>Submitting proof does not make a payment or activate your subscription. The platform administrator reviews each submission.</p><Button variant="primary" leading={<CreditCard size={14} />} disabled={pending} onClick={() => { setError(""); setFormOpen(true); }}>{pending ? "Payment awaiting review" : "Submit payment proof"}</Button></div>
+        <div className="license-status-head"><span className="license-status-icon"><ShieldCheck size={21} /></span><div><p className="eyebrow">SUBSCRIPTION STATUS</p><h2>{statusHeading}</h2><p>{statusDetail}</p></div><StatusBadge value={statusLabel} label={isFreeTrial && license.canAccess ? "Free trial" : undefined} /></div>
+        <div className="license-facts"><div><span>Valid from</span><strong>{dateTime(license.startsAt, timeZone)}</strong></div><div><span>Expires</span><strong>{dateTime(license.expiresAt, timeZone)}</strong></div><div><span>Remaining days</span><strong>{Math.max(0, license.remainingDays).toLocaleString()}</strong></div><div><span>Activation source</span><strong>{isFreeTrial ? "90-day free trial" : license.activationSource?.replaceAll("_", " ") || "Not activated"}</strong></div></div>
+        <div className="license-action-row"><p>{isFreeTrial && license.canAccess ? "No payment is required during your 90-day free trial. You may submit payment proof at any time to arrange a paid extension." : "Submitting proof does not make a payment or activate your subscription. The platform administrator reviews each submission."}</p><Button variant="primary" leading={<CreditCard size={14} />} disabled={pending} onClick={() => { setError(""); setFormOpen(true); }}>{pending ? "Payment awaiting review" : "Submit payment proof"}</Button></div>
       </Panel>
       <Panel>
         <div className="panel-heading"><div><h2>Payment history</h2><p>Up to {50} recent submissions, including review outcomes.</p></div><span className="metric-icon"><History size={16} /></span></div>
