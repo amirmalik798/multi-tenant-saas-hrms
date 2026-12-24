@@ -5012,78 +5012,146 @@ body {
 }
 
 
-/* Personal earnings period toolbar: keep the month and context chips grouped. */
-.personal-earnings-period-controls {
+/* Personal earnings period panel: compact, clear controls and supporting context. */
+.personal-earnings-period-bar {
   display: flex;
-  align-items: flex-end;
-  flex-wrap: wrap;
-  gap: 9px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  width: 100%;
   min-width: 0;
+  margin-bottom: 14px;
+  padding: 13px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
 }
+
 .personal-earnings-period-field {
-  width: min(190px, 100%);
-  min-width: 160px;
+  width: min(210px, 100%);
+  min-width: 180px;
   gap: 7px;
 }
+
 .personal-earnings-period-field .text-input {
-  min-height: 42px;
-  height: 42px;
-  border-radius: 10px;
-  padding-inline: 12px;
+  min-height: 40px;
+  height: 40px;
+  border-radius: 9px;
+  padding-inline: 11px;
   font-size: 13px;
-  font-weight: 620;
+  font-weight: 650;
 }
-.personal-earnings-period-controls .date-chip {
-  min-height: 34px;
-  align-self: flex-end;
-  white-space: nowrap;
-}
-.personal-earnings-period-employee {
+
+.personal-earnings-period-context {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
   margin-left: auto;
-  align-self: center;
-  padding: 0 2px 3px 12px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 600;
-  text-align: right;
 }
+
+.personal-earnings-context-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-muted);
+}
+
+.personal-earnings-context-icon {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--accent-strong);
+  background: var(--surface);
+}
+
+.personal-earnings-context-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.personal-earnings-context-copy small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.personal-earnings-context-copy strong {
+  color: var(--text-strong);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 .personal-earnings-payslip-loader {
   min-height: 118px;
   margin: 14px 0 2px;
   border-color: color-mix(in srgb, var(--accent) 18%, var(--border));
 }
+
 .personal-earnings-generate-payslip {
   min-height: 44px;
   border-radius: 10px;
   white-space: nowrap;
 }
+
 @media (max-width: 760px) {
-  .personal-earnings-period-controls {
-    flex: 1 1 100%;
+  .personal-earnings-period-bar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 13px;
   }
-  .personal-earnings-period-employee {
+
+  .personal-earnings-period-field {
     width: 100%;
-    margin: 0;
-    padding: 0;
-    text-align: left;
+  }
+
+  .personal-earnings-period-context {
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  .personal-earnings-context-item {
+    flex: 1 1 0;
   }
 }
+
 @media (max-width: 520px) {
-  .personal-earnings-period-controls {
+  .personal-earnings-period-bar {
+    padding: 12px;
+  }
+
+  .personal-earnings-period-context {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    width: 100%;
-    gap: 9px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
-  .personal-earnings-period-field {
-    grid-column: 1 / -1;
-    width: 100%;
+
+  .personal-earnings-context-item {
+    padding: 7px 8px;
+    gap: 7px;
   }
-  .personal-earnings-period-controls .date-chip {
-    justify-content: center;
-    width: 100%;
-    padding-inline: 8px;
+
+  .personal-earnings-context-icon {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
   }
+
+  .personal-earnings-context-copy strong {
+    font-size: 11px;
+  }
+
   .personal-earnings-generate-payslip {
     width: 100%;
     justify-content: center;
