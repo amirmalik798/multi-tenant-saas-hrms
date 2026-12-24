@@ -151,6 +151,16 @@ type SponsorshipRecord = {
   passport_expiry_date: string | null;
   visa_expiry_date: string | null;
   documents: SponsorshipDocument[];
+  document_metadata?: Partial<Record<DocumentType, {
+    documentNumber?: string | null;
+    referenceNumber?: string | null;
+    issuingAuthority?: string | null;
+    issuingCountry?: string | null;
+    placeOfIssue?: string | null;
+    notes?: string | null;
+    issueDate?: string | null;
+    expiryDate?: string | null;
+  }>>;
   sponsorship_updated_at?: string | null;
 };
 
@@ -320,6 +330,8 @@ function earliestExpiry(record: SponsorshipRecord, today: string) {
 function documentExpiryDate(record: SponsorshipRecord, type: DocumentType): string | null {
   const document = record.documents.find((item) => item.type === type);
   if (document?.effective_to) return document.effective_to.slice(0, 10);
+  const savedExpiry = record.document_metadata?.[type]?.expiryDate;
+  if (savedExpiry) return savedExpiry.slice(0, 10);
   if (type === "UK_PASSPORT") return record.passport_expiry_date?.slice(0, 10) ?? null;
   if (type === "UK_VISA") return record.visa_expiry_date?.slice(0, 10) ?? null;
   return null;
