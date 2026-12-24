@@ -153,11 +153,39 @@ export function PersonalEarningsWorkspace({ embedded = false, monthOverride }: {
 
   return <>
     {!embedded ? <PageHeader eyebrow="My account · Compensation" title="My earnings" description="Your personal earnings estimate from recorded working time and approved overtime." /> : null}
-    {!embedded ? <div className="toolbar" style={{ marginBottom: 14 }}>
-      <div className="personal-earnings-period-controls"><label className="field personal-earnings-period-field"><span className="field-label">Pay period</span><input className="text-input" type="month" value={month} max={organizationMonth} onChange={(event) => { setOwnMonth(event.target.value); setMonthChanged(true); }} /></label>
-      <span className="date-chip"><CalendarDays size={13} /> {zone}</span><span className="date-chip"><CircleDollarSign size={13} /> {organizationCurrencyCode || "Currency not configured"}</span></div>
-      <span className="personal-earnings-period-employee">{data?.employeeName || user.displayName}</span>
-    </div> : null}
+    {!embedded ? (
+      <section className="personal-earnings-period-bar" aria-label="Earnings period settings">
+        <label className="field personal-earnings-period-field">
+          <span className="field-label">Pay period</span>
+          <input
+            className="text-input"
+            type="month"
+            value={month}
+            max={organizationMonth}
+            onChange={(event) => {
+              setOwnMonth(event.target.value);
+              setMonthChanged(true);
+            }}
+          />
+        </label>
+        <div className="personal-earnings-period-context">
+          <div className="personal-earnings-context-item">
+            <span className="personal-earnings-context-icon"><CalendarDays size={15} /></span>
+            <span className="personal-earnings-context-copy">
+              <small>Time zone</small>
+              <strong>{zone}</strong>
+            </span>
+          </div>
+          <div className="personal-earnings-context-item">
+            <span className="personal-earnings-context-icon"><CircleDollarSign size={15} /></span>
+            <span className="personal-earnings-context-copy">
+              <small>Currency</small>
+              <strong>{organizationCurrencyCode || "Not configured"}</strong>
+            </span>
+          </div>
+        </div>
+      </section>
+    ) : null}
     {error ? <div role="alert" className="form-error" style={{ marginBottom: 14 }}>{error}</div> : null}
     {!error && summary ? <>
       {!embedded ? <div className="page-grid grid-3" style={{ marginBottom: 16 }}>
