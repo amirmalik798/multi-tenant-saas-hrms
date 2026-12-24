@@ -3,12 +3,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/Button";
 import { Drawer } from "@/components/ui/Drawer";
-import { Field, TextInput } from "@/components/ui/Field";
+import { Field, SelectInput, TextInput } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Panel, PanelHeading } from "@/components/ui/Panel";
 import { apiRequest } from "@/lib/api-client";
 import { useWorkspace } from "@/components/layout/WorkspaceGate";
 import { ProfilePhoto } from "@/components/ui/ProfilePhoto";
+import { CitySelect } from "@/components/ui/CitySelect";
+import {
+  COUNTRY_OPTIONS,
+  CountrySelect,
+  countryOption,
+  isCallingCodeOnly,
+  replacePhoneCountryCode,
+} from "@/components/ui/CountryPhoneFields";
+import { loadAllPages } from "@/lib/paginated-data";
 
 type SponsorshipIconName =
   | "calendar-clock"
@@ -156,6 +165,7 @@ type SponsorshipRecord = {
 };
 
 type SponsorshipDetail = {
+  employee_profile?: EmployeeProfileData;
   nationality: string | null;
   passport_expiry_date: string | null;
   visa_expiry_date: string | null;
@@ -168,6 +178,116 @@ type SponsorshipDetail = {
     expiryDate?: string | null;
   }>>;
 };
+
+type EmployeeProfileData = {
+  employee_code: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string | null;
+  country: string;
+  city: string;
+  designation: string;
+  joining_date: string | null;
+  workforce_role: string;
+  department_id: string | null;
+  department_name: string | null;
+  manager_id: string | null;
+  manager_name: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_relationship: string | null;
+  emergency_contact_phone: string | null;
+};
+
+type EmployeeProfileForm = {
+  employee_code: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  phone: string;
+  country: string;
+  city: string;
+  designation: string;
+  joining_date: string;
+  workforce_role: string;
+  department_id: string;
+  manager_id: string;
+  emergency_contact_name: string;
+  emergency_contact_relationship: string;
+  emergency_contact_phone: string;
+};
+
+type DepartmentOption = {
+  id: string;
+  name: string;
+  status?: string;
+  manager_id?: string | null;
+  manager_name?: string | null;
+};
+
+type ManagerOption = {
+  id: string;
+  employee_code: string;
+  first_name: string;
+  last_name: string;
+  workforce_role: string;
+  is_primary_hr_manager?: boolean;
+};
+
+const blankEmployeeProfileForm = (): EmployeeProfileForm => ({
+  employee_code: "",
+  first_name: "",
+  last_name: "",
+  email: "",
+  phone: "",
+  country: "",
+  city: "",
+  designation: "",
+  joining_date: "",
+  workforce_role: "EMPLOYEE",
+  department_id: "",
+  manager_id: "",
+  emergency_contact_name: "",
+  emergency_contact_relationship: "",
+  emergency_contact_phone: "",
+});
+
+function detectCountryFromPhone(phone: string, preferredCountry?: string): string | null {
+  const value = phone.trim();
+  if (!value.startsWith("+")) return null;
+  const digits = value.replace(/\\D/g, "");
+  if (!digits) return null;
+
+  const matches = COUNTRY_OPTIONS
+    .filter((country) => digits.startsWith(country.callingCode))
+    .sort((left, right) => right.callingCode.length - left.callingCode.length);
+  const preferred = countryOption(preferredCountry);
+  return matches.find((country) => country.code === preferred?.code)?.name ?? matches[0]?.name ?? null;
+}
+
+function toEmployeeProfileForm(profile: EmployeeProfileData): EmployeeProfileForm {
+  const savedPhone = profile.phone ?? "";
+  const detectedCountry = detectCountryFromPhone(savedPhone, profile.country || undefined);
+  const country = profile.country || detectedCountry || "";
+  const phone = country ? replacePhoneCountryCode(savedPhone, country, country) : savedPhone;
+  return {
+    employee_code: profile.employee_code ?? "",
+    first_name: profile.first_name ?? "",
+    last_name: profile.last_name ?? "",
+    email: profile.email ?? "",
+    phone,
+    country,
+    city: profile.city ?? "",
+    designation: profile.designation ?? "",
+    joining_date: profile.joining_date?.slice(0, 10) ?? "",
+    workforce_role: profile.workforce_role ?? "EMPLOYEE",
+    department_id: profile.department_id ?? "",
+    manager_id: profile.manager_id ?? "",
+    emergency_contact_name: profile.emergency_contact_name ?? "",
+    emergency_contact_relationship: profile.emergency_contact_relationship ?? "",
+    emergency_contact_phone: profile.emergency_contact_phone ?? "",
+  };
+}
 
 type FilterKey = "ALL" | "COMPLETE" | "EXPIRING" | "EXPIRED" | "MISSING";
 
