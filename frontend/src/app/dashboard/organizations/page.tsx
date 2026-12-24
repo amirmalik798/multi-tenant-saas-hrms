@@ -1,4 +1,5 @@
 "use client";
+import { EmailAddress } from "@/components/ui/EmailAddress";
 
 import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
@@ -2042,7 +2043,7 @@ export default function OrganizationsPage() {
                       Super Admin
                     </p>
                     <p className="max-w-[190px] truncate text-xs leading-5 text-slate-300">
-                      {user.email || "Platform Administrator"}
+                      {user.email ? <EmailAddress value={user.email} /> : "Platform Administrator"}
                     </p>
                   </div>
                 </div>
@@ -2455,7 +2456,7 @@ export default function OrganizationsPage() {
                                 "No linked Organization Admin account"
                               }
                             >
-                              {organization.organization_admin_email || "Not assigned"}
+                              {organization.organization_admin_email ? <EmailAddress value={organization.organization_admin_email} /> : "Not assigned"}
                             </span>
                           </div>
                         </td>
@@ -2737,8 +2738,7 @@ export default function OrganizationsPage() {
                         Organization Admin
                       </p>
                       <p className="mt-2 break-all text-sm font-semibold text-[#f8fafc]">
-                        {selectedOrganization.organization_admin_email ||
-                          "Not assigned"}
+                        {selectedOrganization.organization_admin_email ? <EmailAddress value={selectedOrganization.organization_admin_email} /> : "Not assigned"}
                       </p>
                     </div>
                   </section>
@@ -2805,7 +2805,7 @@ export default function OrganizationsPage() {
                           Contact Email
                         </dt>
                         <dd className="break-words text-sm text-slate-200">
-                          {selectedOrganization.contact_email || "—"}
+                          {selectedOrganization.contact_email ? <EmailAddress value={selectedOrganization.contact_email} /> : "—"}
                         </dd>
                       </div>
                       <div className="grid gap-1 py-3 sm:grid-cols-[140px_minmax(0,1fr)] sm:gap-4">
@@ -2909,7 +2909,7 @@ export default function OrganizationsPage() {
                               </span>
                               <div className="min-w-0 flex-1">
                                 <p className="break-all text-sm font-semibold text-[#f8fafc]">
-                                  {invitation.email}
+                                  <EmailAddress value={invitation.email} />
                                 </p>
                                 <p className="mt-1 text-xs text-slate-300">
                                   Sent {formatDate(invitation.created_at)}
@@ -3087,8 +3087,8 @@ export default function OrganizationsPage() {
                                         size="sm"
                                       />
                                       <span className="min-w-0">
-                                        <span className="block truncate text-sm font-semibold text-[#f8fafc]" title={account.display_name || account.email}>{account.display_name || account.email}</span>
-                                        <span className="mt-0.5 block truncate text-xs text-slate-300" title={account.email}>{account.email}</span>
+                                        <span className="block truncate text-sm font-semibold text-[#f8fafc]" title={account.display_name || account.email}>{account.display_name || <EmailAddress value={account.email} />}</span>
+                                        <span className="mt-0.5 block truncate text-xs text-slate-300" title={account.email}><EmailAddress value={account.email} /></span>
                                       </span>
                                     </div>
                                   </td>
