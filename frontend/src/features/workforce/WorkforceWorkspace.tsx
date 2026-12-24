@@ -623,7 +623,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
         <h3 className="form-section-title"><ShieldCheck size={15} /> UK sponsorship & immigration records</h3>
         <p className="form-section-description">Additional information for United Kingdom workforce members. Files are stored privately and only visible to authorized organization administrators and HR managers. Upload the documents that apply to this employee.</p>
         <div className="form-grid">
-          <Field label="Nationality"><TextInput required maxLength={120} value={ukSponsorship.nationality} onChange={(event) => setUkSponsorship((current) => ({ ...current, nationality: event.target.value }))} placeholder="e.g. Pakistani" /></Field>
+          <Field label="Nationality"><TextInput required maxLength={120} value={ukSponsorship.nationality} onChange={(event) => setUkSponsorship((current) => ({ ...current, nationality: event.target.value }))}  /></Field>
         </div>
         <div className="uk-sponsorship-documents">
           <div className="uk-sponsorship-documents-header"><strong>Supporting documents</strong><span>{sponsorshipDocumentCount(ukSponsorship)} of 6 selected</span></div>
