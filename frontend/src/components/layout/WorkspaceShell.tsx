@@ -122,9 +122,6 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   }
 
   const unreadCount = alerts.reduce((sum, row) => sum + (Number(row.count ?? row.unreadCount ?? 0) || 0), 0);
-  const isOrganizationSettingsPage =
-    user.role === "ORGANIZATION_ADMIN" && pathname === "/org/settings";
-
   return (
     <div className="app-shell">
       <aside className={`sidebar ${collapsed ? "sidebar-collapsed" : ""} ${mobileOpen ? "sidebar-mobile-open" : ""}`}>
@@ -151,7 +148,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         <div className="sidebar-footer"><button type="button" className="sidebar-collapse" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}>{collapsed ? <ChevronsRight size={17} /> : <ChevronsLeft size={17} />}<span>{collapsed ? "Expand" : "Collapse sidebar"}</span></button></div>
       </aside>
 
-      <div className={`main-region ${collapsed ? "main-region-expanded" : ""} ${isOrganizationSettingsPage ? "main-region-settings" : ""}`}>
+      <div className={`main-region ${collapsed ? "main-region-expanded" : ""}`}>
         <header className="topbar">
           <div className="topbar-left">
             <button type="button" className="icon-button mobile-menu-button" onClick={() => setMobileOpen((value) => !value)} aria-label={mobileOpen ? "Close navigation" : "Open navigation"} aria-expanded={mobileOpen}>{mobileOpen ? <X size={19} /> : <Menu size={19} />}</button>
