@@ -1,4 +1,5 @@
 "use client";
+import { EmailAddress } from "@/components/ui/EmailAddress";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, AlertCircle, ArrowDownToLine, CalendarDays, CheckCircle2, Clock3, FileBarChart, FileClock, Mail, ShieldCheck, Wallet } from "lucide-react";
@@ -106,6 +107,7 @@ function preferredColumns(pageKey: string, rows: Record<string, unknown>[]) {
 function labelFor(value: string) { return humanize(value.replace(/([a-z])([A-Z])/g, "$1 $2")); }
 function renderCell(value: unknown, key: string, record: Record<string, unknown>, timeZone: string, currencyCode: string | null) {
   if (value === null || value === undefined || value === "") return <span style={{ color: "var(--subtle)" }}>—</span>;
+  if (/email/i.test(key) && typeof value === "string") return <EmailAddress value={value} />;
   if (/status/i.test(key)) return <StatusBadge value={value} />;
   if (/date|At$/i.test(key) && typeof value === "string") return formatDate(value, timeZone);
   if (/paid$/i.test(key) && typeof value === "boolean") return value ? "Paid" : "Unpaid";
@@ -119,7 +121,7 @@ function renderCell(value: unknown, key: string, record: Record<string, unknown>
 }
 function RecordDetail({ record, onClose }: { record: Record<string, unknown>; onClose: () => void }) {
   const entries = Object.entries(record).filter(([key, value]) => !/organizationId|organization_id|password|token/i.test(key) && value !== null && value !== undefined && typeof value !== "object");
-  return <div className="drawer-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}><section className="drawer-panel drawer-standard" role="dialog" aria-modal="true" aria-label="Record details"><header className="drawer-header"><div><h2>Record details</h2><p>Information returned by the current workspace API.</p></div><button type="button" className="icon-button" onClick={onClose} aria-label="Close"><XIcon /></button></header><div className="drawer-body"><div className="form-grid">{entries.map(([key, value]) => <div key={key}><p className="field-hint">{labelFor(key)}</p><p style={{ color: "var(--text-strong)", fontSize: 12, fontWeight: 600, overflowWrap: "anywhere" }}>{typeof value === "string" && /status/i.test(key) ? <StatusBadge value={value} /> : String(value)}</p></div>)}</div></div><footer className="drawer-footer"><Button onClick={onClose}>Close</Button></footer></section></div>;
+  return <div className="drawer-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}><section className="drawer-panel drawer-standard" role="dialog" aria-modal="true" aria-label="Record details"><header className="drawer-header"><div><h2>Record details</h2><p>Information returned by the current workspace API.</p></div><button type="button" className="icon-button" onClick={onClose} aria-label="Close"><XIcon /></button></header><div className="drawer-body"><div className="form-grid">{entries.map(([key, value]) => <div key={key}><p className="field-hint">{labelFor(key)}</p><p style={{ color: "var(--text-strong)", fontSize: 12, fontWeight: 600, overflowWrap: "anywhere" }}>{typeof value === "string" && /status/i.test(key) ? <StatusBadge value={value} /> : typeof value === "string" && /email/i.test(key) ? <EmailAddress value={value} /> : String(value)}</p></div>)}</div></div><footer className="drawer-footer"><Button onClick={onClose}>Close</Button></footer></section></div>;
 }
 
 function ReportsNotice() {
