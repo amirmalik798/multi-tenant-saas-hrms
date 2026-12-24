@@ -1,5 +1,7 @@
 "use client";
 
+
+import { EmailAddress } from "@/components/ui/EmailAddress";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Camera, Mail, MapPin, Pencil, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { useWorkspace } from "@/components/layout/WorkspaceGate";
@@ -149,7 +151,7 @@ export function ProfileWorkspace() {
     <div className="profile-layout">
       <Panel className="profile-identity">
         <ProfilePhoto name={fullName} organizationAdmin={isAdmin} currentUser={!isAdmin} refreshKey={photoVersion} className="profile-avatar" />
-        <h2>{fullName}</h2><p>{profile?.email || user.email}</p>
+        <h2>{fullName}</h2><p><EmailAddress value={profile?.email || user.email} /></p>
         <StatusBadge value={isAdmin ? "ORGANIZATION_ADMIN" : profile?.employment_status || user.role} label={isAdmin ? "Organization Admin" : humanize(profile?.workforce_role || user.role)} />
         <div className="profile-photo-actions">
           <input ref={photoInputRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(event) => void uploadPhoto(event.target.files?.[0])} />
@@ -174,4 +176,4 @@ export function ProfileWorkspace() {
     </Drawer>
   </>;
 }
-function ProfileItem({ icon, label, value }: { icon?: ReactNode; label: string; value?: string | null }) { return <div className="profile-item">{icon ? <span className="profile-item-icon">{icon}</span> : null}<div><p>{label}</p><strong>{value || "—"}</strong></div></div>; }
+function ProfileItem({ icon, label, value }: { icon?: ReactNode; label: string; value?: string | null }) { return <div className="profile-item">{icon ? <span className="profile-item-icon">{icon}</span> : null}<div><p>{label}</p><strong>{label === "Email" ? <EmailAddress value={value} /> : value || "—"}</strong></div></div>; }
