@@ -1,4 +1,6 @@
 "use client";
+
+import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -278,7 +280,7 @@ export default function InvitationsPage() {
           return;
         }
 
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
 
         if (isActive) setUser(data.user ?? null);
       } catch {
@@ -302,7 +304,7 @@ export default function InvitationsPage() {
         method: "POST",
       });
 
-      const data = (await response.json().catch(() => ({}))) as {
+      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as {
         message?: string;
       };
 
@@ -342,7 +344,7 @@ export default function InvitationsPage() {
           return;
         }
         if (!response.ok) throw new Error("Could not load organizations for navigation.");
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         const organizations: Organization[] = Array.isArray(data)
           ? data
           : data.organizations;
@@ -413,7 +415,7 @@ export default function InvitationsPage() {
         router.replace("/");
         return;
       }
-      const data = await response.json().catch(() => null);
+      const data = normalizeEmailFields(await response.json()).catch(() => null);
       if (!response.ok || data?.status !== "ok" || !Array.isArray(data.invitations)) {
         throw new Error(
           typeof data?.message === "string"
@@ -583,7 +585,7 @@ export default function InvitationsPage() {
         },
       );
 
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
 
       if (response.status === 401) {
         router.replace("/");
