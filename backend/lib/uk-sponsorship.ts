@@ -289,6 +289,21 @@ export async function readSponsorshipUpload(request: Request): Promise<
     };
   }
 
+  // Keep the database effective-date constraint from surfacing as a raw
+  // PostgreSQL error. A document's issue date must not follow its expiry date.
+  for (const documentType of UK_SPONSORSHIP_DOCUMENT_TYPES) {
+    const issueDate = documentMetadata[documentType]?.issueDate;
+    const expiryDate = documentExpiryDates[documentType];
+    if (issueDate && expiryDate && issueDate > expiryDate) {
+      const label = documentType.replace(/^UK_/, "").replace(/_/g, " ").toLowerCase();
+      return {
+        ok: false,
+        status: 400,
+        message: `The issue date for the ${label} must be on or before its expiry date.`,
+      };
+    }
+  }
+
   const documents: ValidatedSponsorshipDocument[] = [];
   for (const [documentType, field] of Object.entries(UK_SPONSORSHIP_DOCUMENT_FIELDS) as [UkSponsorshipDocumentType, string][]) {
     const value = form.get(field);
