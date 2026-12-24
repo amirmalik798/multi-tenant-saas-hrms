@@ -534,6 +534,7 @@ export function UkSponsorshipWorkspace() {
   const [files, setFiles] = useState<Record<DocumentField, File | null>>(EMPTY_FILES);
   const [profileForm, setProfileForm] = useState<EmployeeProfileForm>(blankEmployeeProfileForm);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [profileDirty, setProfileDirty] = useState(false);
   const [profileError, setProfileError] = useState("");
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [departmentOptionsError, setDepartmentOptionsError] = useState("");
@@ -580,35 +581,38 @@ export function UkSponsorshipWorkspace() {
       ? selectedRecord.manager_name ?? ""
       : "";
 
-  const updateEmployeeProfileField = (key: keyof EmployeeProfileForm, value: string) => setProfileForm((current) => {
-    if (key === "country") {
-      return {
-        ...current,
-        country: value,
-        city: current.country === value ? current.city : "",
-        phone: replacePhoneCountryCode(current.phone, current.country, value),
-      };
-    }
-    if (key === "phone") {
-      const detectedCountry = detectCountryFromPhone(value, current.country);
-      const nextCountry = detectedCountry ?? current.country;
-      return {
-        ...current,
-        phone: value,
-        country: nextCountry,
-        city: nextCountry === current.country ? current.city : "",
-      };
-    }
-    if (key === "department_id") {
-      const department = departments.find((item) => item.id === value);
-      return {
-        ...current,
-        department_id: value,
-        manager_id: current.workforce_role === "EMPLOYEE" ? department?.manager_id ?? "" : current.manager_id,
-      };
-    }
-    return { ...current, [key]: value };
-  });
+  const updateEmployeeProfileField = (key: keyof EmployeeProfileForm, value: string) => {
+    setProfileDirty(true);
+    setProfileForm((current) => {
+      if (key === "country") {
+        return {
+          ...current,
+          country: value,
+          city: current.country === value ? current.city : "",
+          phone: replacePhoneCountryCode(current.phone, current.country, value),
+        };
+      }
+      if (key === "phone") {
+        const detectedCountry = detectCountryFromPhone(value, current.country);
+        const nextCountry = detectedCountry ?? current.country;
+        return {
+          ...current,
+          phone: value,
+          country: nextCountry,
+          city: nextCountry === current.country ? current.city : "",
+        };
+      }
+      if (key === "department_id") {
+        const department = departments.find((item) => item.id === value);
+        return {
+          ...current,
+          department_id: value,
+          manager_id: current.workforce_role === "EMPLOYEE" ? department?.manager_id ?? "" : current.manager_id,
+        };
+      }
+      return { ...current, [key]: value };
+    });
+  };
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -758,11 +762,13 @@ export function UkSponsorshipWorkspace() {
     if (sponsorship.employee_profile) {
       const nextProfileForm = toEmployeeProfileForm(sponsorship.employee_profile);
       setProfileForm(nextProfileForm);
+      setProfileDirty(false);
       setSelectedRecord((current) => current && current.id === employeeId
         ? { ...current, ...sponsorship.employee_profile }
         : current);
     } else {
       setProfileForm(blankEmployeeProfileForm());
+      setProfileDirty(false);
     }
     const initialDocumentExpiryDates = Object.fromEntries(
       sponsorship.documents
@@ -806,6 +812,7 @@ export function UkSponsorshipWorkspace() {
     setProfileError("");
     setFiles(EMPTY_FILES);
     setProfileForm(blankEmployeeProfileForm());
+    setProfileDirty(false);
     try {
       await loadDetail(record.id, nextRequestId);
     } catch (caught) {
@@ -815,79 +822,6 @@ export function UkSponsorshipWorkspace() {
     } finally {
       if (nextRequestId === requestId.current) setDetailLoading(false);
     }
-  }
-
-  async function submitEmployeeProfile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedRecord || profileSaving || !canEditEmployeeProfile) return;
-
-    if (!profileForm.employee_code.trim() || !profileForm.first_name.trim() ||
-      !profileForm.last_name.trim() || !profileForm.email.trim() ||
-      !profileForm.phone.trim() || !profileForm.country.trim() ||
-      !profileForm.city.trim() || !profileForm.designation.trim() ||
-      !profileForm.joining_date) {
-      setProfileError("Complete all required employee, employment and contact fields before saving.");
-      return;
-    }
-    if (isCallingCodeOnly(profileForm.phone, profileForm.country)) {
-      setProfileError("Enter the complete phone number after the country calling code.");
-      return;
-    }
-    const emergencyName = profileForm.emergency_contact_name.trim();
-    const emergencyPhone = profileForm.emergency_contact_phone.trim();
-    if ((emergencyName || emergencyPhone || profileForm.emergency_contact_relationship.trim()) &&
-      (!emergencyName || !emergencyPhone)) {
-      setProfileError("Provide both an emergency contact name and phone number, or leave all emergency contact fields blank.");
-      return;
-    }
-
-    setProfileSaving(true);
-    setProfileError("");
-    const employeeId = selectedRecord.id;
-    try {
-      await apiRequest("/employees/" + encodeURIComponent(employeeId), {
-        method: "PATCH",
-        body: JSON.stringify({
-          employee_code: profileForm.employee_code.trim().toUpperCase(),
-          first_name: profileForm.first_name.trim(),
-          last_name: profileForm.last_name.trim(),
-          email: profileForm.email.trim().toLowerCase(),
-          phone: profileForm.phone.trim(),
-          country: profileForm.country.trim(),
-          city: profileForm.city.trim(),
-          designation: profileForm.designation.trim(),
-          joining_date: profileForm.joining_date,
-          manager_id: profileForm.manager_id || null,
-          department_id: profileForm.department_id || null,
-          emergency_contact_name: emergencyName || null,
-          emergency_contact_relationship: profileForm.emergency_contact_relationship.trim() || null,
-          emergency_contact_phone: emergencyPhone || null,
-        }),
-      });
-    } catch (caught) {
-      setProfileError(caught instanceof Error ? caught.message : "Unable to save employee profile details.");
-      setProfileSaving(false);
-      return;
-    }
-
-    setNotice("Employee profile details saved.");
-    setNoticeIsError(false);
-    await load(true);
-
-    if (isUkCountryValue(profileForm.country)) {
-      try {
-        await loadDetail(employeeId);
-      } catch {
-        setProfileError("Employee details were saved, but the refreshed record could not be loaded. Close and reopen this record to refresh it.");
-      }
-    } else {
-      setDrawerOpen(false);
-      setSelectedRecord(null);
-      setDetail(null);
-      setNotice("Employee profile saved. This employee is no longer included in the UK sponsorship directory because their country is no longer the United Kingdom.");
-    }
-
-    setProfileSaving(false);
   }
 
   async function submitSponsorship(event: FormEvent<HTMLFormElement>) {
@@ -900,7 +834,86 @@ export function UkSponsorshipWorkspace() {
 
     setSaving(true);
     setDrawerError("");
+    let employeeProfileSaved = false;
+
     try {
+      // The single drawer save action also persists employee profile edits when the
+      // current user has the existing employee update permissions.
+      if (canEditEmployeeProfile && profileDirty) {
+        const profileFormElement = document.querySelector<HTMLFormElement>("#uk-sponsorship-profile-form");
+        if (profileFormElement && !profileFormElement.reportValidity()) return;
+
+        if (!profileForm.employee_code.trim() || !profileForm.first_name.trim() ||
+          !profileForm.last_name.trim() || !profileForm.email.trim() ||
+          !profileForm.phone.trim() || !profileForm.country.trim() ||
+          !profileForm.city.trim() || !profileForm.designation.trim() ||
+          !profileForm.joining_date) {
+          setProfileError("Complete all required employee, employment and contact fields before saving.");
+          return;
+        }
+        if (isCallingCodeOnly(profileForm.phone, profileForm.country)) {
+          setProfileError("Enter the complete phone number after the country calling code.");
+          return;
+        }
+        const emergencyName = profileForm.emergency_contact_name.trim();
+        const emergencyPhone = profileForm.emergency_contact_phone.trim();
+        if ((emergencyName || emergencyPhone || profileForm.emergency_contact_relationship.trim()) &&
+          (!emergencyName || !emergencyPhone)) {
+          setProfileError("Provide both an emergency contact name and phone number, or leave all emergency contact fields blank.");
+          return;
+        }
+
+        setProfileSaving(true);
+        setProfileError("");
+        try {
+          await apiRequest("/employees/" + encodeURIComponent(selectedRecord.id), {
+            method: "PATCH",
+            body: JSON.stringify({
+              employee_code: profileForm.employee_code.trim().toUpperCase(),
+              first_name: profileForm.first_name.trim(),
+              last_name: profileForm.last_name.trim(),
+              email: profileForm.email.trim().toLowerCase(),
+              phone: profileForm.phone.trim(),
+              country: profileForm.country.trim(),
+              city: profileForm.city.trim(),
+              designation: profileForm.designation.trim(),
+              joining_date: profileForm.joining_date,
+              manager_id: profileForm.manager_id || null,
+              department_id: profileForm.department_id || null,
+              emergency_contact_name: emergencyName || null,
+              emergency_contact_relationship: profileForm.emergency_contact_relationship.trim() || null,
+              emergency_contact_phone: emergencyPhone || null,
+            }),
+          });
+          employeeProfileSaved = true;
+          setProfileDirty(false);
+        } catch (caught) {
+          setProfileError(caught instanceof Error ? caught.message : "Unable to save employee profile details.");
+          return;
+        } finally {
+          setProfileSaving(false);
+        }
+
+        await load(true);
+        if (!isUkCountryValue(profileForm.country)) {
+          setDrawerOpen(false);
+          setSelectedRecord(null);
+          setDetail(null);
+          setNotice("Employee profile saved. This employee is no longer included in the UK sponsorship directory because their country is no longer the United Kingdom.");
+          setNoticeIsError(false);
+          return;
+        }
+
+        try {
+          await loadDetail(selectedRecord.id);
+        } catch {
+          setDrawerError("Employee details were saved, but the refreshed record could not be loaded. Close and reopen this record to retry.");
+          setNotice("Employee details were saved, but the sponsorship record was not saved because the record could not be refreshed.");
+          setNoticeIsError(true);
+          return;
+        }
+      }
+
       const body = new FormData();
       body.set("nationality", nationality.trim());
       const passportExpiry = documentExpiryDates.UK_PASSPORT ?? "";
@@ -923,13 +936,21 @@ export function UkSponsorshipWorkspace() {
         method: "PUT",
         body,
       });
-      setNotice("UK sponsorship details and evidence were saved.");
+      setNotice(employeeProfileSaved
+        ? "Employee details, UK sponsorship details and evidence were saved."
+        : "UK sponsorship details and evidence were saved.");
       setNoticeIsError(false);
       setFiles(EMPTY_FILES);
       await Promise.all([load(true), loadDetail(selectedRecord.id)]);
     } catch (caught) {
-      setDrawerError(caught instanceof Error ? caught.message : "Unable to save sponsorship details.");
+      const message = caught instanceof Error ? caught.message : "Unable to save sponsorship details.";
+      setDrawerError(message);
+      if (employeeProfileSaved) {
+        setNotice("Employee details were saved, but the sponsorship record could not be saved: " + message);
+        setNoticeIsError(true);
+      }
     } finally {
+      setProfileSaving(false);
       setSaving(false);
     }
   }
@@ -1201,7 +1222,6 @@ export function UkSponsorshipWorkspace() {
         onClose={() => { if (!saving && !profileSaving && !archivingType) setDrawerOpen(false); }}
         footer={<>
           <Button variant="secondary" disabled={saving || profileSaving || Boolean(archivingType)} onClick={() => setDrawerOpen(false)}>Close</Button>
-          {canEditEmployeeProfile ? <Button variant="secondary" busy={profileSaving} disabled={saving || detailLoading || Boolean(archivingType)} onClick={() => document.querySelector<HTMLFormElement>("#uk-sponsorship-profile-form")?.requestSubmit()}>Save employee details</Button> : null}
           <Button variant="primary" busy={saving} disabled={!canUpdate || detailLoading || profileSaving || Boolean(archivingType)} onClick={() => document.querySelector<HTMLFormElement>("#uk-sponsorship-form")?.requestSubmit()}>Save sponsorship record</Button>
         </>}
       >
@@ -1210,7 +1230,7 @@ export function UkSponsorshipWorkspace() {
         {detail && selectedRecord ? (
           <>
             {detail.employee_profile ? (
-            <form id="uk-sponsorship-profile-form" onSubmit={submitEmployeeProfile}>
+            <form id="uk-sponsorship-profile-form" onSubmit={(event) => event.preventDefault()}>
               {!canEditEmployeeProfile ? <div className="info-callout" style={{ marginBottom: 14 }}>You have read-only access to employee profile details.</div> : null}
               {profileError ? <div className="form-error" role="alert" style={{ marginBottom: 14 }}>{profileError}</div> : null}
 
