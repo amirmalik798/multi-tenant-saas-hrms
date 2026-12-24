@@ -198,7 +198,7 @@ const DOCUMENT_FIELDS: {
   hint: string;
   core: boolean;
 }[] = [
-  { type: "UK_NATIONALITY_EVIDENCE", field: "nationality_evidence", label: "Nationality evidence", hint: "Optional evidence supporting the declared nationality.", core: false },
+  { type: "UK_NATIONALITY_EVIDENCE", field: "nationality_evidence", label: "Nationality evidence (Driving licence or ID card)", hint: "Optional evidence supporting the declared nationality.", core: false },
   { type: "UK_PASSPORT", field: "passport", label: "Passport", hint: "Current passport image or PDF.", core: true },
   { type: "UK_VISA", field: "visa", label: "Visa", hint: "Current visa or immigration permission evidence.", core: true },
   { type: "UK_CERTIFICATE_OF_SPONSORSHIP", field: "certificate_of_sponsorship", label: "Certificate of Sponsorship", hint: "Certificate of Sponsorship (CoS) evidence.", core: true },
@@ -978,20 +978,11 @@ export function UkSponsorshipWorkspace() {
                       <Field label="Issue date">
                         <TextInput type="date" value={documentMetadata[definition.type]?.issueDate ?? ""} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], issueDate: event.target.value } }))} />
                       </Field>
-                      <Field label="Reference number">
-                        <TextInput value={documentMetadata[definition.type]?.referenceNumber ?? ""} maxLength={120} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], referenceNumber: event.target.value } }))} />
-                      </Field>
                       <Field label="Issuing authority">
                         <TextInput value={documentMetadata[definition.type]?.issuingAuthority ?? ""} maxLength={160} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], issuingAuthority: event.target.value } }))} />
                       </Field>
                       <Field label="Issuing country">
                         <TextInput value={documentMetadata[definition.type]?.issuingCountry ?? ""} maxLength={120} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], issuingCountry: event.target.value } }))} />
-                      </Field>
-                      <Field label="Place of issue">
-                        <TextInput value={documentMetadata[definition.type]?.placeOfIssue ?? ""} maxLength={160} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], placeOfIssue: event.target.value } }))} />
-                      </Field>
-                      <Field label="Additional notes">
-                        <TextInput value={documentMetadata[definition.type]?.notes ?? ""} maxLength={1000} disabled={!canUpdate || saving || Boolean(archivingType)} placeholder="Optional details" onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], notes: event.target.value } }))} />
                       </Field>
                     </div>
                     {existing ? (
