@@ -621,7 +621,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
                   <TextInput value={metadata.issuingCountry} maxLength={120} disabled={saving} onChange={(event) => updateMetadata("issuingCountry", event.target.value)} placeholder="Enter issuing country" />
                 </Field>
               </div>
-            </div>;     </div>;
+            </div>;
           })}
           <p className="field-hint">Accepted: PDF, JPEG, PNG, WebP, or plain UTF-8 text. Maximum 10 MB per file. Files are validated again by the server.</p>
         </div>
