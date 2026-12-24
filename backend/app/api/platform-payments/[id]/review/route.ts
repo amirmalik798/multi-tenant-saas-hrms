@@ -27,7 +27,7 @@ type PaymentRow = {
 type LicenseRow = {
   id: string;
   status: "NOT_ACTIVATED" | "ACTIVE" | "EXPIRED";
-  activation_source: "NONE" | "LEGACY_GRACE" | "PAYMENT";
+  activation_source: "NONE" | "LEGACY_GRACE" | "TRIAL" | "PAYMENT";
   starts_at: Date | string | null;
   expires_at: Date | string | null;
   last_approved_payment_id: string | null;
@@ -229,7 +229,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     let licenseAfter: {
       status: "NOT_ACTIVATED" | "ACTIVE" | "EXPIRED";
-      activation_source: "NONE" | "LEGACY_GRACE" | "PAYMENT";
+      activation_source: "NONE" | "LEGACY_GRACE" | "TRIAL" | "PAYMENT";
       starts_at: Date | string | null;
       expires_at: Date | string | null;
       last_approved_payment_id: string | null;
