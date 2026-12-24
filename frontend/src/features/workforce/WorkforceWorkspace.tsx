@@ -661,12 +661,14 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
                 <Field label={documentType === "UK_PASSPORT" ? "Passport number" : documentType === "UK_VISA" ? "Visa number" : documentType === "UK_CERTIFICATE_OF_SPONSORSHIP" ? "CoS reference number" : "Document number"}>
                   <TextInput value={metadata.documentNumber} maxLength={120} disabled={saving} onChange={(event) => updateMetadata("documentNumber", event.target.value)} placeholder="Enter document number" />
                 </Field>
-                <Field label="Expiry date" hint="Optional. Leave blank if this document does not expire.">
-                  <TextInput type="date" value={metadata.expiryDate} disabled={saving} onChange={(event) => updateMetadata("expiryDate", event.target.value)} />
-                </Field>
-                <Field label="Issue date">
-                  <TextInput type="date" value={metadata.issueDate} disabled={saving} onChange={(event) => updateMetadata("issueDate", event.target.value)} />
-                </Field>
+                <div className="uk-sponsorship-document-date-row">
+                  <Field label="Issue date">
+                    <TextInput type="date" value={metadata.issueDate} disabled={saving} onChange={(event) => updateMetadata("issueDate", event.target.value)} />
+                  </Field>
+                  <Field label="Expiry date" hint="Optional. Leave blank if this document does not expire.">
+                    <TextInput type="date" value={metadata.expiryDate} disabled={saving} onChange={(event) => updateMetadata("expiryDate", event.target.value)} />
+                  </Field>
+                </div>
                 <Field label="Issuing authority">
                   <TextInput value={metadata.issuingAuthority} maxLength={160} disabled={saving} onChange={(event) => updateMetadata("issuingAuthority", event.target.value)} placeholder="Enter issuing authority" />
                 </Field>
