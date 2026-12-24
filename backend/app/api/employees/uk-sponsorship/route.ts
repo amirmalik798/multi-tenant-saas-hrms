@@ -39,7 +39,7 @@ export async function GET() {
       "e.designation, e.employment_status, e.joining_date::text AS joining_date, " +
       "d.name AS department_name, workforce_role.name AS workforce_role, " +
       "NULLIF(TRIM(CONCAT_WS(' ', manager.first_name, manager.last_name)), '') AS manager_name, " +
-      "s.nationality, " +
+      "s.nationality, s.document_metadata, " +
       "COALESCE(s.passport_expiry_date, document_data.passport_expiry_date)::text AS passport_expiry_date, " +
       "COALESCE(s.visa_expiry_date, document_data.visa_expiry_date)::text AS visa_expiry_date, " +
       "COALESCE(document_data.documents, '[]'::jsonb) AS documents, " +
