@@ -304,7 +304,7 @@ export default function InvitationsPage() {
         method: "POST",
       });
 
-      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as {
+      const data = (normalizeEmailFields(await response.json().catch(() => ({})))) as {
         message?: string;
       };
 
@@ -415,7 +415,7 @@ export default function InvitationsPage() {
         router.replace("/");
         return;
       }
-      const data = normalizeEmailFields(await response.json()).catch(() => null);
+      const data = normalizeEmailFields(await response.json().catch(() => null));
       if (!response.ok || data?.status !== "ok" || !Array.isArray(data.invitations)) {
         throw new Error(
           typeof data?.message === "string"
@@ -585,7 +585,7 @@ export default function InvitationsPage() {
         },
       );
 
-      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
+      const data = normalizeEmailFields(await response.json().catch(() => ({})));
 
       if (response.status === 401) {
         router.replace("/");
