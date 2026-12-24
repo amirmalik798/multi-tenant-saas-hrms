@@ -1,4 +1,6 @@
 "use client";
+
+import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
@@ -385,7 +387,7 @@ export default function OrganizationDetailsPage() {
           router.replace("/");
           return;
         }
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         if (!response.ok) {
           throw new Error(data.message || "Could not load organization details.");
         }
@@ -425,7 +427,7 @@ export default function OrganizationDetailsPage() {
           router.replace("/");
           return;
         }
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         if (!response.ok) {
           throw new Error(
             data.message || "Could not load invitation history.",
@@ -486,7 +488,7 @@ export default function OrganizationDetailsPage() {
           router.replace("/");
           return;
         }
-        const data = await response.json().catch(() => ({}));
+        const data = normalizeEmailFields(await response.json()).catch(() => ({}));
         if (!response.ok) {
           throw new Error(data.message || "Could not load organization users.");
         }
@@ -557,7 +559,7 @@ export default function OrganizationDetailsPage() {
           router.replace("/");
           return;
         }
-        const data = await response.json().catch(() => ({}));
+        const data = normalizeEmailFields(await response.json()).catch(() => ({}));
         if (!response.ok || !Array.isArray(data.users)) return;
         if (!firstPageData) firstPageData = data;
         const pageUsers = data.users as OrganizationAccount[];
@@ -623,7 +625,7 @@ export default function OrganizationDetailsPage() {
       try {
         const response = await fetch("/api/backend/organizations", { cache: "no-store" });
         if (!response.ok) return;
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         const candidateItems: unknown = Array.isArray(data) ? data : data.organizations;
         if (!Array.isArray(candidateItems)) return;
         const items = candidateItems.filter(
@@ -684,7 +686,7 @@ export default function OrganizationDetailsPage() {
         router.replace("/");
         return;
       }
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
       if (!response.ok || !Array.isArray(data.users)) {
         throw new Error(data.message || "Could not load more organization users.");
       }
@@ -714,7 +716,7 @@ export default function OrganizationDetailsPage() {
       const response = await fetch("/api/backend/auth/logout", {
         method: "POST",
       });
-      const data = (await response.json().catch(() => ({}))) as {
+      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as {
         message?: string;
       };
       if (!response.ok) {
@@ -754,7 +756,7 @@ export default function OrganizationDetailsPage() {
           }),
         },
       );
-      const data = await response.json();
+      const data = normalizeEmailFields(await response.json());
       if (response.status === 401) {
         router.replace("/");
         return;
@@ -840,7 +842,7 @@ export default function OrganizationDetailsPage() {
           body: JSON.stringify({ invitationId: target.id, reason }),
         },
       );
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
 
       if (response.status === 401) {
         router.replace("/");
@@ -904,7 +906,7 @@ export default function OrganizationDetailsPage() {
           }),
         },
       );
-      const data = await response.json();
+      const data = normalizeEmailFields(await response.json());
       if (response.status === 401) {
         router.replace("/");
         return;
