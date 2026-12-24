@@ -15,11 +15,33 @@ export class ApiError extends Error {
 function messageFrom(payload: unknown, fallback: string): string {
   if (payload && typeof payload === "object") {
     const candidate = payload as ApiErrorPayload;
-    if (typeof candidate.message === "string" && candidate.message.trim()) return candidate.message;
+    if (typeof candidate.message === "string" && candidate.message.trim()) return normalizeEmailText(candidate.message);
     if (typeof candidate.error === "string" && candidate.error.trim()) return candidate.error;
     if (typeof candidate.detail === "string" && candidate.detail.trim()) return candidate.detail;
   }
   return fallback;
+}
+
+const EMAIL_ADDRESS_PATTERN = /[A-Z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+/gi;
+
+export function normalizeEmailText(value: string): string {
+  return value.replace(EMAIL_ADDRESS_PATTERN, (address) => address.toLowerCase());
+}
+
+function normalizeEmailResponseValue(value: unknown): unknown {
+  if (typeof value === "string") return normalizeEmailText(value);
+  if (Array.isArray(value)) return value.map(normalizeEmailResponseValue);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>).map(([key, nested]) => [key, normalizeEmailResponseValue(nested)]),
+    );
+  }
+  return value;
+}
+
+/** Normalize email addresses in API response data for consistent UI display. */
+export function normalizeEmailFields<T>(value: T): T {
+  return normalizeEmailResponseValue(value) as T;
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -34,7 +56,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     },
   });
 
-  const payload: unknown = await response.json().catch(() => null);
+  const payload: unknown = normalizeEmailFields(await response.json().catch(() => null));
   if (!response.ok) {
     throw new ApiError(messageFrom(payload, `Request failed with HTTP ${response.status}.`), response.status, payload);
   }
