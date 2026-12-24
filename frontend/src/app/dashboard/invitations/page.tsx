@@ -1,4 +1,5 @@
 "use client";
+import { EmailAddress } from "@/components/ui/EmailAddress";
 
 import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -827,7 +828,7 @@ export default function InvitationsPage() {
                       Super Admin
                     </p>
                     <p className="max-w-[190px] truncate text-xs leading-5 text-slate-300">
-                      {user?.email || "Platform Administrator"}
+                      {user?.email ? <EmailAddress value={user.email} /> : "Platform Administrator"}
                     </p>
                   </div>
                 </div>
@@ -1064,7 +1065,7 @@ export default function InvitationsPage() {
                     </span>
                   </div>
                   <div className="mt-4 border-t border-white/[0.07] pt-3">
-                    <p className="break-all text-sm font-medium text-[#c9d5e3]">{invitation.email}</p>
+                    <p className="break-all text-sm font-medium text-[#c9d5e3]"><EmailAddress value={invitation.email} /></p>
                     <p className="mt-1 text-xs text-[#8195ad]">Organization Admin</p>
                     <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
                       <div><dt className="text-[#8195ad]">Created</dt><dd className="mt-1 font-medium text-[#b2c0d1]">{formatDate(invitation.created_at)}</dd></div>
@@ -1188,7 +1189,7 @@ export default function InvitationsPage() {
                             className="max-w-[280px] break-words font-medium text-[#c9d5e3]"
                             title={invitation.email}
                           >
-                            {invitation.email}
+                            <EmailAddress value={invitation.email} />
                           </p>
                           <p className="mt-1 text-xs text-[#8195ad]">
                             Organization Admin
@@ -1308,7 +1309,7 @@ export default function InvitationsPage() {
                   Revoke invitation?
                 </h2>
                 <p className="mt-1 break-words text-sm font-semibold text-slate-200">
-                  {revocationTarget.email}
+                  <EmailAddress value={revocationTarget.email} />
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
                   Organization: {revocationTarget.organization_name}
