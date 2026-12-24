@@ -526,6 +526,13 @@ export function UkSponsorshipWorkspace() {
   const [documentExpiryDates, setDocumentExpiryDates] = useState<Partial<Record<DocumentType, string>>>({});
   const [documentMetadata, setDocumentMetadata] = useState<DocumentMetadataState>({});
   const [files, setFiles] = useState<Record<DocumentField, File | null>>(EMPTY_FILES);
+  const [profileForm, setProfileForm] = useState<EmployeeProfileForm>(blankEmployeeProfileForm);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileError, setProfileError] = useState("");
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
+  const [departmentOptionsError, setDepartmentOptionsError] = useState("");
+  const [managerOptions, setManagerOptions] = useState<ManagerOption[]>([]);
+  const [managerOptionsError, setManagerOptionsError] = useState("");
   const [previewDocument, setPreviewDocument] = useState<{ document: SponsorshipDocument; employeeName: string } | null>(null);
   const requestId = useRef(0);
 
@@ -541,6 +548,8 @@ export function UkSponsorshipWorkspace() {
   const today = useMemo(() => todayInTimeZone(timeZone || "Africa/Kigali"), [timeZone]);
   const canUpdate = user.role === "ORGANIZATION_ADMIN" ||
     (user.role === "HR_MANAGER" && (user.permissions.includes("employee.create") || user.permissions.includes("employee.update")));
+  const canEditEmployeeProfile = user.role === "ORGANIZATION_ADMIN" ||
+    (user.role === "HR_MANAGER" && user.permissions.includes("employee.update"));
   const canArchive = user.role === "ORGANIZATION_ADMIN" ||
     (user.role === "HR_MANAGER" && user.permissions.includes("employee.update"));
   const canRunReminders = user.role === "ORGANIZATION_ADMIN" ||
@@ -563,6 +572,38 @@ export function UkSponsorshipWorkspace() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    if (!canEditEmployeeProfile) return;
+    let active = true;
+    setDepartmentOptionsError("");
+    setManagerOptionsError("");
+
+    void loadAllPages<DepartmentOption>(async (page) => {
+      const result = await apiRequest<{ departments?: DepartmentOption[]; pagination?: { totalPages?: number } }>(
+        `/departments?page=${page}&limit=100&includeInactive=true`,
+      );
+      return { items: result.departments ?? [], totalPages: result.pagination?.totalPages };
+    }).then((values) => {
+      if (active) setDepartments(values);
+    }).catch((caught) => {
+      if (active) setDepartmentOptionsError(caught instanceof Error ? caught.message : "Unable to load the complete department list.");
+    });
+
+    if (user.role === "ORGANIZATION_ADMIN") {
+      void apiRequest<{ employees?: ManagerOption[] }>("/employees/managers?role=HR_MANAGER")
+        .then((result) => {
+          if (active) setManagerOptions(result.employees ?? []);
+        })
+        .catch((caught) => {
+          if (active) setManagerOptionsError(caught instanceof Error ? caught.message : "Unable to load eligible HR Managers.");
+        });
+    } else {
+      setManagerOptions([]);
+    }
+
+    return () => { active = false; };
+  }, [canEditEmployeeProfile, user.role]);
 
   const filteredRecords = useMemo(() => {
     const query = search.trim().toLowerCase();
