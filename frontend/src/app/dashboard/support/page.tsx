@@ -41,7 +41,7 @@ export default function PlatformSupportInboxPage() {
     async function verifySession() {
       try {
         const response = await fetch("/api/backend/auth/me", { credentials: "same-origin", cache: "no-store" });
-        const payload = normalizeEmailFields(await response.json()).catch(() => null);
+        const payload = normalizeEmailFields(await response.json().catch(() => null));
         if (!response.ok || payload?.authenticated !== true || payload?.user?.role !== "SUPER_ADMIN") {
           router.replace("/");
           return;
@@ -65,7 +65,7 @@ export default function PlatformSupportInboxPage() {
       try {
         const response = await fetch("/api/backend/organizations", { cache: "no-store" });
         if (!response.ok) return;
-        const payload = normalizeEmailFields(await response.json()).catch(() => null);
+        const payload = normalizeEmailFields(await response.json().catch(() => null));
         const candidates = Array.isArray(payload) ? payload : payload?.organizations;
         if (!Array.isArray(candidates)) return;
         const valid = candidates.filter((item: unknown): item is CommandPaletteOrganization =>
@@ -89,7 +89,7 @@ export default function PlatformSupportInboxPage() {
     setLogoutError("");
     try {
       const response = await fetch("/api/backend/auth/logout", { method: "POST" });
-      const payload = normalizeEmailFields(await response.json()).catch(() => ({}));
+      const payload = normalizeEmailFields(await response.json().catch(() => ({})));
       if (!response.ok) throw new Error(payload?.message || "Logout failed.");
       router.replace("/");
       router.refresh();
