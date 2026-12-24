@@ -73,6 +73,54 @@ function escapeHtml(value: string): string {
   });
 }
 
+type TransactionalEmailLayout = {
+  preheader: string;
+  eyebrow: string;
+  title: string;
+  bodyHtml: string;
+  footerNote: string;
+};
+
+function renderTransactionalEmail({ preheader, eyebrow, title, bodyHtml, footerNote }: TransactionalEmailLayout): string {
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>
+<body style="margin:0;padding:0;background-color:#f3f6fb;font-family:Arial,Helvetica,sans-serif;color:#243247;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <div style="display:none!important;visibility:hidden;opacity:0;color:transparent;height:0;width:0;overflow:hidden;mso-hide:all;">${escapeHtml(preheader)}</div>
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f3f6fb" style="width:100%;border-collapse:collapse;background-color:#f3f6fb;">
+    <tr><td align="center" style="padding:34px 14px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;max-width:620px;border-collapse:separate;border-spacing:0;">
+        <tr><td style="padding:0 4px 20px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+            <td width="42" height="42" align="center" valign="middle" bgcolor="#173b68" style="width:42px;height:42px;border-radius:11px;background-color:#173b68;color:#ffffff;font-size:20px;font-weight:800;">H</td>
+            <td style="padding-left:12px;">
+              <div style="font-size:16px;font-weight:800;line-height:1.25;letter-spacing:.01em;color:#142b47;">HRMS <span style="color:#2563a6;">Platform</span></div>
+              <div style="margin-top:3px;font-size:11px;line-height:1.4;color:#708097;">People Operations, Connected</div>
+            </td>
+          </tr></table>
+        </td></tr>
+        <tr><td bgcolor="#ffffff" style="background-color:#ffffff;border:1px solid #e1e8f0;border-radius:16px;">
+          <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;border-collapse:collapse;"><tr><td style="padding:34px 36px 32px;">
+            <div style="display:inline-block;padding:6px 10px;border:1px solid #d8e6f5;border-radius:999px;background-color:#f1f6fc;color:#315f91;font-size:11px;font-weight:700;line-height:1.3;letter-spacing:.04em;">${escapeHtml(eyebrow)}</div>
+            <h1 style="margin:18px 0 13px;color:#142b47;font-size:27px;line-height:1.25;font-weight:750;letter-spacing:-.025em;">${escapeHtml(title)}</h1>
+            ${bodyHtml}
+          </td></tr></table>
+        </td></tr>
+        <tr><td align="center" style="padding:19px 12px 0;color:#7b8798;font-size:11px;line-height:1.65;">
+          <div style="font-weight:700;color:#596a80;">HRMS Platform</div>
+          <div style="margin-top:3px;">${escapeHtml(footerNote)}</div>
+          <div style="margin-top:5px;">This is an automated message. Please do not reply to this email.</div>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body></html>`;
+}
+
+function renderEmailButton(url: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 22px;border-collapse:separate;border-spacing:0;"><tr><td align="center" bgcolor="#1d5fa8" style="border-radius:8px;background-color:#1d5fa8;"><a href="${url}" style="display:inline-block;padding:14px 23px;border:1px solid #1d5fa8;border-radius:8px;color:#ffffff;text-decoration:none;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.3;font-weight:700;">${escapeHtml(label)}</a></td></tr></table>`;
+}
+
 const ACCOUNT_ROLE_LABELS: Readonly<Record<string, string>> = {
   SUPER_ADMIN: "Super Admin",
   ORGANIZATION_ADMIN: "Organization Admin",
@@ -319,28 +367,17 @@ export async function sendOrganizationAdminInvitationEmail({
       "",
       "If you were not expecting this invitation, you can ignore this email.",
     ].join("\n"),
-    html: `
-      <div style="margin:0;padding:28px 12px;background:#080d15;font-family:Arial,Helvetica,sans-serif;color:#e8eef7;line-height:1.6">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;border-collapse:separate;border-spacing:0">
-          <tr><td style="padding:0 4px 16px">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-              <td style="width:38px;height:38px;border-radius:12px;background:#75c7ff;color:#07111d;text-align:center;vertical-align:middle;font-size:19px;font-weight:900">H</td>
-              <td style="padding-left:11px"><div style="font-size:15px;font-weight:800;letter-spacing:.02em;color:#f8fbff">HRMS <span style="color:#75c7ff">Platform</span></div><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8394aa">People operations, thoughtfully connected</div></td>
-            </tr></table>
-          </td></tr>
-          <tr><td style="padding:30px 28px;background:#111a28;border:1px solid #29384b;border-radius:18px">
-            <div style="display:inline-block;padding:5px 9px;border:1px solid #3e83a6;border-radius:999px;color:#9bdcff;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Organization administrator</div>
-            <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">You’re invited to your workspace.</h1>
-            <p style="margin:0 0 14px;font-size:15px;color:#c1ccda">You have been invited to administer <strong style="color:#fff">${safeOrganizationName}</strong> on HRMS Platform.</p>
-            <p style="margin:0 0 24px;font-size:14px;color:#9aa9bb">Accept your invitation to set up your account and access your organization workspace.</p>
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr><td align="center" bgcolor="#75c7ff" style="border-radius:10px"><a href="${safeInvitationUrl}" style="display:inline-block;padding:13px 22px;border:1px solid #75c7ff;border-radius:10px;color:#07111d;text-decoration:none;font-size:14px;font-weight:800">Accept invitation&nbsp; →</a></td></tr></table>
-            <div style="padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Invitation expires</div><div style="margin-top:4px;font-size:13px;color:#d4deeb">${escapeHtml(expiryText)}</div></div>
-            <p style="margin:20px 0 0;font-size:12px;color:#7f90a6">If you were not expecting this invitation, you can safely ignore this email. For security, do not forward your invitation link.</p>
-          </td></tr>
-          <tr><td style="padding:16px 8px 0;text-align:center;font-size:11px;line-height:1.7;color:#64758c">Sent by HRMS Platform · This is an automated invitation email.</td></tr>
-        </table>
-      </div>
-    `,
+    html: renderTransactionalEmail({
+      preheader: "Your organization workspace invitation is ready.",
+      eyebrow: "Organization Administrator Invitation",
+      title: "You’re invited to your workspace.",
+      footerNote: "Automated organization invitation.",
+      bodyHtml: '<p style="margin:0 0 13px;color:#40516a;font-size:15px;line-height:1.7;">You have been invited to administer <strong style="color:#142b47;">${safeOrganizationName}</strong> on HRMS Platform.</p>' +
+        '<p style="margin:0;color:#596b82;font-size:14px;line-height:1.7;">Accept your invitation to set up your account and access your organization workspace.</p>' +
+        renderEmailButton(safeInvitationUrl, "Accept Invitation") +
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f5f8fc" style="width:100%;border:1px solid #e2e9f1;border-radius:10px;background-color:#f5f8fc;"><tr><td style="padding:14px 16px;"><div style="color:#687991;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.04em;">INVITATION EXPIRES</div><div style="margin-top:5px;color:#243b57;font-size:14px;font-weight:700;line-height:1.5;">${escapeHtml(expiryText)}</div></td></tr></table>' +
+        '<p style="margin:19px 0 0;color:#718096;font-size:12px;line-height:1.65;">If you were not expecting this invitation, you can safely ignore this email. For security, do not forward your invitation link.</p>',
+    }),,
   });
 }
 
@@ -376,29 +413,18 @@ export async function sendEmployeeInvitationEmail({
       "",
       "If you were not expecting this invitation, you can ignore this email.",
     ].join("\n"),
-    html: `
-      <div style="margin:0;padding:28px 12px;background:#080d15;font-family:Arial,Helvetica,sans-serif;color:#e8eef7;line-height:1.6">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;border-collapse:separate;border-spacing:0">
-          <tr><td style="padding:0 4px 16px">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-              <td style="width:38px;height:38px;border-radius:12px;background:#75c7ff;color:#07111d;text-align:center;vertical-align:middle;font-size:19px;font-weight:900">H</td>
-              <td style="padding-left:11px"><div style="font-size:15px;font-weight:800;letter-spacing:.02em;color:#f8fbff">HRMS <span style="color:#75c7ff">Platform</span></div><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8394aa">Your work, clearly connected</div></td>
-            </tr></table>
-          </td></tr>
-          <tr><td style="padding:30px 28px;background:#111a28;border:1px solid #29384b;border-radius:18px">
-            <div style="display:inline-block;padding:5px 9px;border:1px solid #3e83a6;border-radius:999px;color:#9bdcff;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">${safeWorkforceRole} invitation</div>
-            <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">Welcome to ${safeOrganizationName}.</h1>
-            <p style="margin:0 0 14px;font-size:15px;color:#c1ccda">Hello <strong style="color:#fff">${safeEmployeeName}</strong>, you have been invited to join your organization’s HRMS workspace.</p>
-            <div style="margin:18px 0 22px;padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Your assigned role</div><div style="margin-top:4px;font-size:14px;font-weight:700;color:#eaf5ff">${safeWorkforceRole}</div></div>
-            <p style="margin:0 0 24px;font-size:14px;color:#9aa9bb">Accept this invitation and set up your account to access your ${safeWorkforceRole} workspace.</p>
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr><td align="center" bgcolor="#75c7ff" style="border-radius:10px"><a href="${safeInvitationUrl}" style="display:inline-block;padding:13px 22px;border:1px solid #75c7ff;border-radius:10px;color:#07111d;text-decoration:none;font-size:14px;font-weight:800">Accept invitation&nbsp; →</a></td></tr></table>
-            <div style="padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Invitation expires</div><div style="margin-top:4px;font-size:13px;color:#d4deeb">${escapeHtml(expiryText)}</div></div>
-            <p style="margin:20px 0 0;font-size:12px;color:#7f90a6">If you were not expecting this invitation, you can safely ignore this email. For security, do not forward your invitation link.</p>
-          </td></tr>
-          <tr><td style="padding:16px 8px 0;text-align:center;font-size:11px;line-height:1.7;color:#64758c">Sent by HRMS Platform · This is an automated invitation email.</td></tr>
-        </table>
-      </div>
-    `,
+    html: renderTransactionalEmail({
+      preheader: "You have been invited to join your organization’s HRMS workspace.",
+      eyebrow: "${safeWorkforceRole} Invitation",
+      title: "Welcome to ${safeOrganizationName}.",
+      footerNote: "Automated workforce invitation.",
+      bodyHtml: '<p style="margin:0 0 15px;color:#40516a;font-size:15px;line-height:1.7;">Hello <strong style="color:#142b47;">${safeEmployeeName}</strong>, you have been invited to join your organization’s HRMS workspace.</p>' +
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f5f8fc" style="width:100%;border:1px solid #e2e9f1;border-radius:10px;background-color:#f5f8fc;"><tr><td style="padding:14px 16px;"><div style="color:#687991;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.04em;">YOUR ASSIGNED ROLE</div><div style="margin-top:5px;color:#243b57;font-size:15px;font-weight:700;line-height:1.5;">${safeWorkforceRole}</div></td></tr></table>' +
+        '<p style="margin:17px 0 0;color:#596b82;font-size:14px;line-height:1.7;">Accept this invitation and set up your account to access your ${safeWorkforceRole} workspace.</p>' +
+        renderEmailButton(safeInvitationUrl, "Accept Invitation") +
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f5f8fc" style="width:100%;border:1px solid #e2e9f1;border-radius:10px;background-color:#f5f8fc;"><tr><td style="padding:14px 16px;"><div style="color:#687991;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.04em;">INVITATION EXPIRES</div><div style="margin-top:5px;color:#243b57;font-size:14px;font-weight:700;line-height:1.5;">${escapeHtml(expiryText)}</div></td></tr></table>' +
+        '<p style="margin:19px 0 0;color:#718096;font-size:12px;line-height:1.65;">If you were not expecting this invitation, you can safely ignore this email. For security, do not forward your invitation link.</p>',
+    }),,
   });
 }
 
@@ -432,29 +458,18 @@ export async function sendPasswordResetEmail({
       "",
       "If you did not request this password reset, ignore this email. Your password will not change unless the reset link is used.",
     ].join("\n"),
-    html: `
-      <div style="margin:0;padding:28px 12px;background:#080d15;font-family:Arial,Helvetica,sans-serif;color:#e8eef7;line-height:1.6">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;border-collapse:separate;border-spacing:0">
-          <tr><td style="padding:0 4px 16px">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-              <td style="width:38px;height:38px;border-radius:12px;background:#75c7ff;color:#07111d;text-align:center;vertical-align:middle;font-size:19px;font-weight:900">H</td>
-              <td style="padding-left:11px"><div style="font-size:15px;font-weight:800;letter-spacing:.02em;color:#f8fbff">HRMS <span style="color:#75c7ff">Platform</span></div><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8394aa">People operations, thoughtfully connected</div></td>
-            </tr></table>
-          </td></tr>
-          <tr><td style="padding:30px 28px;background:#111a28;border:1px solid #29384b;border-radius:18px">
-            <div style="display:inline-block;padding:5px 9px;border:1px solid #3e83a6;border-radius:999px;color:#9bdcff;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Account security</div>
-            <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">Reset your password.</h1>
-            <p style="margin:0 0 14px;font-size:15px;color:#c1ccda">We received a request to reset the password for your HRMS Platform account.</p>
-            <div style="margin:16px 0 20px;padding:12px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d;color:#d4deeb;font-size:12px">${safeAccountDescription}</div>
-            <p style="margin:0 0 24px;font-size:14px;color:#9aa9bb">Use the secure button below to choose a new password. If you did not request this, you can safely ignore this email.</p>
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr><td align="center" bgcolor="#75c7ff" style="border-radius:10px"><a href="${safeResetUrl}" style="display:inline-block;padding:13px 22px;border:1px solid #75c7ff;border-radius:10px;color:#07111d;text-decoration:none;font-size:14px;font-weight:800">Reset password&nbsp; →</a></td></tr></table>
-            <div style="padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Reset link expires</div><div style="margin-top:4px;font-size:13px;color:#d4deeb">${escapeHtml(expiryText)}</div></div>
-            <p style="margin:20px 0 0;font-size:12px;color:#7f90a6">For your security, never forward this link. Your password will not change unless the link is used.</p>
-          </td></tr>
-          <tr><td style="padding:16px 8px 0;text-align:center;font-size:11px;line-height:1.7;color:#64758c">Sent by HRMS Platform · This is an automated account security email.</td></tr>
-        </table>
-      </div>
-    `,
+    html: renderTransactionalEmail({
+      preheader: "Use the secure link to reset your HRMS Platform password.",
+      eyebrow: "Account Security",
+      title: "Reset your password.",
+      footerNote: "Automated account security notification.",
+      bodyHtml: '<p style="margin:0 0 16px;color:#40516a;font-size:15px;line-height:1.7;">We received a request to reset the password for your HRMS Platform account.</p>' +
+        '<div style="margin:0 0 19px;padding:13px 15px;border:1px solid #e2e9f1;border-radius:10px;background-color:#f5f8fc;color:#40516a;font-size:13px;line-height:1.6;">${safeAccountDescription}</div>' +
+        '<p style="margin:0;color:#596b82;font-size:14px;line-height:1.7;">Use the secure button below to choose a new password. If you did not request this, you can safely ignore this email.</p>' +
+        renderEmailButton(safeResetUrl, "Reset Password") +
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f5f8fc" style="width:100%;border:1px solid #e2e9f1;border-radius:10px;background-color:#f5f8fc;"><tr><td style="padding:14px 16px;"><div style="color:#687991;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.04em;">RESET LINK EXPIRES</div><div style="margin-top:5px;color:#243b57;font-size:14px;font-weight:700;line-height:1.5;">${escapeHtml(expiryText)}</div></td></tr></table>' +
+        '<p style="margin:19px 0 0;color:#718096;font-size:12px;line-height:1.65;">For your security, never forward this link. Your password will not change unless the link is used.</p>',
+    }),,
   });
 }
 
@@ -496,29 +511,18 @@ export async function sendPasswordChangedNotificationEmail({
       "",
       "For your security, this notification does not contain your password.",
     ].join("\n"),
-    html: `
-      <div style="margin:0;padding:28px 12px;background:#080d15;font-family:Arial,Helvetica,sans-serif;color:#e8eef7;line-height:1.6">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;border-collapse:separate;border-spacing:0">
-          <tr><td style="padding:0 4px 16px">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-              <td style="width:38px;height:38px;border-radius:12px;background:#75c7ff;color:#07111d;text-align:center;vertical-align:middle;font-size:19px;font-weight:900">H</td>
-              <td style="padding-left:11px"><div style="font-size:15px;font-weight:800;letter-spacing:.02em;color:#f8fbff">HRMS <span style="color:#75c7ff">Platform</span></div><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8394aa">People operations, thoughtfully connected</div></td>
-            </tr></table>
-          </td></tr>
-          <tr><td style="padding:30px 28px;background:#111a28;border:1px solid #29384b;border-radius:18px">
-            <div style="display:inline-block;padding:5px 9px;border:1px solid #3e83a6;border-radius:999px;color:#9bdcff;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Security notification</div>
-            <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">Your password was ${actionText}.</h1>
-            <p style="margin:0 0 18px;font-size:15px;color:#c1ccda">The password for your HRMS Platform account was ${actionText} successfully.</p>
-            <div style="margin:0 0 18px;padding:12px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d;color:#d4deeb;font-size:12px">${safeAccountDescription}</div>
-            <div style="padding:13px 15px;border:1px solid #29384b;border-radius:12px;background:#0b121d"><div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Change recorded</div><div style="margin-top:4px;font-size:13px;color:#d4deeb">${escapeHtml(changedAtText)}</div></div>
-            <p style="margin:20px 0 16px;font-size:14px;color:#9aa9bb">If you made this change, no further action is required.</p>
-            <div style="padding:15px;border:1px solid #7d493d;border-radius:12px;background:#211719"><div style="font-size:12px;font-weight:800;color:#ffb8a8">Didn’t change your password?</div><p style="margin:6px 0 0;font-size:13px;color:#e6c1b9">${safeContactInstruction}</p></div>
-            <p style="margin:20px 0 0;font-size:12px;color:#7f90a6">For your security, this notification never includes your password.</p>
-          </td></tr>
-          <tr><td style="padding:16px 8px 0;text-align:center;font-size:11px;line-height:1.7;color:#64758c">Sent by HRMS Platform · This is an automated account security email.</td></tr>
-        </table>
-      </div>
-    `,
+    html: renderTransactionalEmail({
+      preheader: "A security update has been recorded for your HRMS Platform account.",
+      eyebrow: "Security Notification",
+      title: "Your password was ${actionText}.",
+      footerNote: "Automated account security notification.",
+      bodyHtml: '<p style="margin:0 0 16px;color:#40516a;font-size:15px;line-height:1.7;">The password for your HRMS Platform account was ${actionText} successfully.</p>' +
+        '<div style="margin:0 0 18px;padding:13px 15px;border:1px solid #e2e9f1;border-radius:10px;background-color:#f5f8fc;color:#40516a;font-size:13px;line-height:1.6;">${safeAccountDescription}</div>' +
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f5f8fc" style="width:100%;border:1px solid #e2e9f1;border-radius:10px;background-color:#f5f8fc;"><tr><td style="padding:14px 16px;"><div style="color:#687991;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.04em;">CHANGE RECORDED</div><div style="margin-top:5px;color:#243b57;font-size:14px;font-weight:700;line-height:1.5;">${escapeHtml(changedAtText)}</div></td></tr></table>' +
+        '<p style="margin:18px 0;color:#596b82;font-size:14px;line-height:1.7;">If you made this change, no further action is required.</p>' +
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#fff7ed" style="width:100%;border:1px solid #fed7aa;border-radius:10px;background-color:#fff7ed;"><tr><td style="padding:15px 16px;"><div style="color:#9a3412;font-size:13px;font-weight:700;line-height:1.5;">Didn’t change your password?</div><p style="margin:6px 0 0;color:#7c3b24;font-size:13px;line-height:1.65;">${safeContactInstruction}</p></td></tr></table>' +
+        '<p style="margin:18px 0 0;color:#718096;font-size:12px;line-height:1.65;">For your security, this notification never includes your password.</p>',
+    }),,
   });
 }
 
@@ -576,35 +580,17 @@ export async function sendUkSponsorshipDocumentExpiryReminderEmail({
       "",
       "This is an automated compliance reminder. The underlying document is stored in the HR-only sponsorship record.",
     ].join("\n"),
-    html: `
-      <div style="margin:0;padding:28px 12px;background:#080d15;font-family:Arial,Helvetica,sans-serif;color:#e8eef7;line-height:1.6">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;border-collapse:separate;border-spacing:0">
-          <tr><td style="padding:0 4px 16px">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-              <td style="width:38px;height:38px;border-radius:12px;background:#75c7ff;color:#07111d;text-align:center;vertical-align:middle;font-size:19px;font-weight:900">H</td>
-              <td style="padding-left:11px"><div style="font-size:15px;font-weight:800;letter-spacing:.02em;color:#f8fbff">HRMS <span style="color:#75c7ff">Platform</span></div><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8394aa">People operations, thoughtfully connected</div></td>
-            </tr></table>
-          </td></tr>
-          <tr><td style="padding:30px 28px;background:#111a28;border:1px solid #29384b;border-radius:18px">
-            <div style="display:inline-block;padding:5px 9px;border:1px solid #9a7138;border-radius:999px;color:#f0c77e;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">UK sponsorship · expiry reminder</div>
-            <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">${safeDocumentLabel} expires soon.</h1>
-            <p style="margin:0 0 18px;font-size:15px;color:#c1ccda">A document in the UK sponsorship record for <strong style="color:#fff">${safeEmployeeName}</strong> at <strong style="color:#fff">${safeOrganizationName}</strong> is approaching its recorded expiry date.</p>
-            <div style="padding:16px;border:1px solid #29384b;border-radius:12px;background:#0b121d">
-              <div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Document requiring review</div>
-              <div style="margin-top:5px;font-size:17px;font-weight:800;color:#f8fbff">${safeDocumentLabel}</div>
-              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:12px"><tr>
-                <td valign="top" style="padding-right:12px"><div style="font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Employee</div><div style="font-size:13px;color:#d4deeb">${safeEmployeeName} · ${safeEmployeeCode}</div></td>
-                <td valign="top"><div style="font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Expires on</div><div style="font-size:13px;font-weight:700;color:#f0c77e">${safeExpiryText}</div></td>
-              </tr></table>
-            </div>
-            <p style="margin:12px 0 0;font-size:14px;color:#9aa9bb">Please review the current evidence and arrange an updated document before it expires. If a replacement has already been uploaded, confirm that its expiry date is recorded in HRMS.</p>
-            ${actionMarkup}
-            <p style="margin:16px 0 0;font-size:12px;color:#7f90a6">This reminder is sent to authorized Organization Admin and HR Manager accounts. The underlying evidence remains in the HR-only sponsorship record.</p>
-          </td></tr>
-          <tr><td style="padding:16px 8px 0;text-align:center;font-size:11px;line-height:1.7;color:#64758c">Sent by HRMS Platform · Automated compliance reminder.</td></tr>
-        </table>
-      </div>
-    `,
+    html: renderTransactionalEmail({
+      preheader: "${safeDocumentLabel} for ${safeEmployeeName} is approaching its recorded expiry date.",
+      eyebrow: "UK Sponsorship · Expiry Reminder",
+      title: "${safeDocumentLabel} expires soon.",
+      footerNote: "Automated sponsorship compliance reminder.",
+      bodyHtml: '<p style="margin:0 0 18px;color:#40516a;font-size:15px;line-height:1.7;">A document in the UK sponsorship record for <strong style="color:#142b47;">${safeEmployeeName}</strong> at <strong style="color:#142b47;">${safeOrganizationName}</strong> is approaching its recorded expiry date.</p>' +
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#fffaf0" style="width:100%;border:1px solid #f1dfb7;border-radius:10px;background-color:#fffaf0;"><tr><td style="padding:16px;"><div style="color:#8a6a32;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.04em;">DOCUMENT REQUIRING REVIEW</div><div style="margin-top:5px;color:#243b57;font-size:17px;font-weight:700;line-height:1.4;">${safeDocumentLabel}</div><table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="width:100%;margin-top:14px;"><tr><td valign="top" width="55%" style="padding-right:12px;"><div style="color:#708097;font-size:11px;line-height:1.4;">EMPLOYEE</div><div style="margin-top:4px;color:#40516a;font-size:13px;line-height:1.5;">${safeEmployeeName} · ${safeEmployeeCode}</div></td><td valign="top"><div style="color:#708097;font-size:11px;line-height:1.4;">EXPIRES ON</div><div style="margin-top:4px;color:#9a5a0a;font-size:14px;font-weight:700;line-height:1.5;">${safeExpiryText}</div></td></tr></table></td></tr></table>' +
+        '<p style="margin:18px 0 0;color:#596b82;font-size:14px;line-height:1.7;">Please review the current evidence and arrange an updated document before it expires. If a replacement has already been uploaded, confirm that its expiry date is recorded in HRMS.</p>' +
+        '${actionMarkup}' +
+        '<p style="margin:18px 0 0;color:#718096;font-size:12px;line-height:1.65;">This reminder is sent to authorized Organization Admin and HR Manager accounts. The underlying evidence remains in the HR-only sponsorship record.</p>',
+    }),,
   });
 }
 
@@ -651,31 +637,15 @@ export async function sendUkSponsorshipEmployeeDocumentExpiryReminderEmail({
       "",
       "This reminder refers to the expiry date recorded in HRMS. It does not include or attach your document.",
     ].join("\n"),
-    html: `
-      <div style="margin:0;padding:28px 12px;background:#080d15;font-family:Arial,Helvetica,sans-serif;color:#e8eef7;line-height:1.6">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="max-width:620px;margin:0 auto;border-collapse:separate;border-spacing:0">
-          <tr><td style="padding:0 4px 16px">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-              <td style="width:38px;height:38px;border-radius:12px;background:#75c7ff;color:#07111d;text-align:center;vertical-align:middle;font-size:19px;font-weight:900">H</td>
-              <td style="padding-left:11px"><div style="font-size:15px;font-weight:800;letter-spacing:.02em;color:#f8fbff">HRMS <span style="color:#75c7ff">Platform</span></div><div style="font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#8394aa">People operations, thoughtfully connected</div></td>
-            </tr></table>
-          </td></tr>
-          <tr><td style="padding:30px 28px;background:#111a28;border:1px solid #29384b;border-radius:18px">
-            <div style="display:inline-block;padding:5px 9px;border:1px solid #9a7138;border-radius:999px;color:#f0c77e;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase">Your document expiry reminder</div>
-            <h1 style="margin:18px 0 10px;font-size:26px;line-height:1.2;letter-spacing:-.03em;color:#f8fbff">${safeDocumentLabel} expires soon.</h1>
-            <p style="margin:0 0 18px;font-size:15px;color:#c1ccda">Hello <strong style="color:#fff">${safeEmployeeName}</strong>, the following document in your UK sponsorship profile at <strong style="color:#fff">${safeOrganizationName}</strong> is approaching its recorded expiry date.</p>
-            <div style="padding:16px;border:1px solid #29384b;border-radius:12px;background:#0b121d">
-              <div style="font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#73869d">Document requiring your attention</div>
-              <div style="margin-top:5px;font-size:17px;font-weight:800;color:#f8fbff">${safeDocumentLabel}</div>
-              <div style="margin-top:12px;font-size:10px;color:#8394aa;text-transform:uppercase;letter-spacing:.08em">Recorded expiry date</div>
-              <div style="margin-top:3px;font-size:16px;font-weight:800;color:#f0c77e">${safeExpiryText}</div>
-            </div>
-            <p style="margin:18px 0 0;font-size:14px;color:#9aa9bb">Please contact your HR team or Organization Admin as soon as possible to arrange the required update or replacement. Do not wait until the document has expired.</p>
-            <p style="margin:18px 0 0;font-size:12px;color:#7f90a6">This reminder uses the expiry date recorded in HRMS. Your document is not attached to this email.</p>
-          </td></tr>
-          <tr><td style="padding:16px 8px 0;text-align:center;font-size:11px;line-height:1.7;color:#64758c">Sent by HRMS Platform · Automated compliance reminder.</td></tr>
-        </table>
-      </div>
-    `,
+    html: renderTransactionalEmail({
+      preheader: "Your ${safeDocumentLabel} is approaching its recorded expiry date.",
+      eyebrow: "UK Sponsorship · Document Reminder",
+      title: "Your ${safeDocumentLabel} expires soon.",
+      footerNote: "Automated sponsorship compliance reminder.",
+      bodyHtml: '<p style="margin:0 0 18px;color:#40516a;font-size:15px;line-height:1.7;">Hello <strong style="color:#142b47;">${safeEmployeeName}</strong>, the following document in your UK sponsorship profile at <strong style="color:#142b47;">${safeOrganizationName}</strong> is approaching its recorded expiry date.</p>' +
+        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#fffaf0" style="width:100%;border:1px solid #f1dfb7;border-radius:10px;background-color:#fffaf0;"><tr><td style="padding:16px;"><div style="color:#8a6a32;font-size:11px;font-weight:700;line-height:1.4;letter-spacing:.04em;">DOCUMENT REQUIRING YOUR ATTENTION</div><div style="margin-top:5px;color:#243b57;font-size:17px;font-weight:700;line-height:1.4;">${safeDocumentLabel}</div><div style="margin-top:14px;color:#708097;font-size:11px;line-height:1.4;">RECORDED EXPIRY DATE</div><div style="margin-top:4px;color:#9a5a0a;font-size:16px;font-weight:700;line-height:1.5;">${safeExpiryText}</div></td></tr></table>' +
+        '<p style="margin:18px 0 0;color:#596b82;font-size:14px;line-height:1.7;">Please contact your HR team or Organization Admin as soon as possible to arrange the required update or replacement. Do not wait until the document has expired.</p>' +
+        '<p style="margin:18px 0 0;color:#718096;font-size:12px;line-height:1.65;">This reminder uses the expiry date recorded in HRMS. Your document is not attached to this email.</p>',
+    }),,
   });
 }
