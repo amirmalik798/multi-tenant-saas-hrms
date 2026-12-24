@@ -167,7 +167,7 @@ type SponsorshipRecord = {
 };
 
 type SponsorshipDetail = {
-  employee_profile?: EmployeeProfileData;
+  employee_profile?: EmployeeProfileData | null;
   nationality: string | null;
   passport_expiry_date: string | null;
   visa_expiry_date: string | null;
@@ -554,8 +554,10 @@ export function UkSponsorshipWorkspace() {
   const today = useMemo(() => todayInTimeZone(timeZone || "Africa/Kigali"), [timeZone]);
   const canUpdate = user.role === "ORGANIZATION_ADMIN" ||
     (user.role === "HR_MANAGER" && (user.permissions.includes("employee.create") || user.permissions.includes("employee.update")));
+  const canViewEmployeeProfile = user.role === "ORGANIZATION_ADMIN" ||
+    (user.role === "HR_MANAGER" && user.permissions.includes("employee.view"));
   const canEditEmployeeProfile = user.role === "ORGANIZATION_ADMIN" ||
-    (user.role === "HR_MANAGER" && user.permissions.includes("employee.update"));
+    (user.role === "HR_MANAGER" && user.permissions.includes("employee.view") && user.permissions.includes("employee.update"));
   const canArchive = user.role === "ORGANIZATION_ADMIN" ||
     (user.role === "HR_MANAGER" && user.permissions.includes("employee.update"));
   const canRunReminders = user.role === "ORGANIZATION_ADMIN" ||
@@ -1207,6 +1209,7 @@ export function UkSponsorshipWorkspace() {
         {drawerError ? <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{drawerError}</div> : null}
         {detail && selectedRecord ? (
           <>
+            {detail.employee_profile ? (
             <form id="uk-sponsorship-profile-form" onSubmit={submitEmployeeProfile}>
               {!canEditEmployeeProfile ? <div className="info-callout" style={{ marginBottom: 14 }}>You have read-only access to employee profile details.</div> : null}
               {profileError ? <div className="form-error" role="alert" style={{ marginBottom: 14 }}>{profileError}</div> : null}
@@ -1341,6 +1344,15 @@ export function UkSponsorshipWorkspace() {
                 <p className="form-section-description">Provide both a contact name and phone number, or leave all emergency contact fields blank. Relationship is optional.</p>
               </section>
             </form>
+            ) : canEditEmployeeProfile || canViewEmployeeProfile ? (
+              <div className="info-callout" style={{ marginBottom: 14 }}>
+                Employee profile details could not be loaded. Close and reopen this record to retry.
+              </div>
+            ) : (
+              <div className="info-callout" style={{ marginBottom: 14 }}>
+                Your sponsorship permissions do not include access to employee profile details.
+              </div>
+            )}
 
             <form id="uk-sponsorship-form" onSubmit={submitSponsorship}>
             {!canUpdate ? <div className="info-callout" style={{ marginBottom: 14 }}>You have read-only access to this sponsorship record.</div> : null}
