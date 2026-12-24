@@ -5207,3 +5207,25 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Invitation pages use natural page scrolling at every viewport size. */
+.org-invitation-page,
+.workforce-invitation-page {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-height: none;
+  overflow: visible;
+}
+
+.workforce-invitation-layout {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Keep the admin invitation shell tall enough for short screens without
+   turning the form into a clipped, fixed-height panel. */
+.org-invitation-page .org-invitation-simple-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
