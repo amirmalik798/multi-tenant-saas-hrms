@@ -946,7 +946,7 @@ export function UkSponsorshipWorkspace() {
                   <section key={definition.type} style={{ padding: 12, border: "1px solid var(--border)", borderRadius: 12, background: "var(--surface)" }}>
                     <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                       <div style={{ minWidth: 0 }}>
-                        <strong style={{ display: "block", fontSize: 12 }}>{definition.label}{definition.core ? " · key evidence slot" : " · optional"}</strong>
+                        <strong style={{ display: "block", fontSize: 12 }}>{definition.label}{!definition.core ? " · optional" : ""}</strong>
                         <span className="table-secondary">{definition.hint}</span>
                       </div>
                       {existing ? <StatusPill label={"Version " + existing.version_number + " on file"} tone="success" /> : <StatusPill label="No current file" tone="muted" />}
