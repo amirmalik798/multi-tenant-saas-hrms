@@ -278,11 +278,8 @@ export async function PUT(request: Request, context: RouteContext) {
           metadata.issueDate,
           JSON.stringify({
             documentNumber: metadata.documentNumber,
-            referenceNumber: metadata.referenceNumber,
             issuingAuthority: metadata.issuingAuthority,
             issuingCountry: metadata.issuingCountry,
-            placeOfIssue: metadata.placeOfIssue,
-            notes: metadata.notes,
           }),
         ],
       );
@@ -375,11 +372,8 @@ export async function PUT(request: Request, context: RouteContext) {
           expiryDate,
           JSON.stringify({
             documentNumber: upload.documentMetadata[document.documentType]?.documentNumber ?? null,
-            referenceNumber: upload.documentMetadata[document.documentType]?.referenceNumber ?? null,
             issuingAuthority: upload.documentMetadata[document.documentType]?.issuingAuthority ?? null,
             issuingCountry: upload.documentMetadata[document.documentType]?.issuingCountry ?? null,
-            placeOfIssue: upload.documentMetadata[document.documentType]?.placeOfIssue ?? null,
-            notes: upload.documentMetadata[document.documentType]?.notes ?? null,
           }),
         ],
       );
