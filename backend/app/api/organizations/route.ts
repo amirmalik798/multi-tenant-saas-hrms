@@ -7,6 +7,8 @@ import {
   validateSameOriginRequest,
 } from "../../../lib/request-security";
 
+const ORGANIZATION_TRIAL_DURATION_DAYS = 90;
+
 // GET: Fetch organizations for the Super Admin.
 export async function GET(request: Request) {
   try {
@@ -387,18 +389,25 @@ export async function POST(request: Request) {
 
       const organization = organizationResult.rows[0];
 
-      // 8. Initialize the organization's subscription license in the same
-      // transaction as organization creation. New organizations must not
-      // receive the legacy migration grace period; they remain unlicensed
-      // until a Super Admin verifies a payment submission.
+      // 8. Start a full-access 90-day free trial in the same transaction as
+      // organization creation. The database clock is authoritative for both
+      // timestamps; no payment or Super Admin approval is required to begin.
       await client.query(
         `INSERT INTO public.organization_licenses (
            organization_id,
            status,
-           activation_source
+           activation_source,
+           starts_at,
+           expires_at
          )
-         VALUES ($1::uuid, 'NOT_ACTIVATED', 'NONE')`,
-        [organization.id],
+         VALUES (
+           $1::uuid,
+           'ACTIVE',
+           'TRIAL',
+           NOW(),
+           NOW() + ($2::integer * INTERVAL '1 day')
+         )`,
+        [organization.id, ORGANIZATION_TRIAL_DURATION_DAYS],
       );
 
       // 9. Create the four organization-specific roles and their
@@ -552,6 +561,10 @@ export async function POST(request: Request) {
             createdRoleNames,
             roleCount: createdRoleNames.length,
             initialization: "default_roles_and_permissions",
+            license: {
+              activationSource: "TRIAL",
+              trialDurationDays: ORGANIZATION_TRIAL_DURATION_DAYS,
+            },
           }),
         ],
       );
