@@ -28,7 +28,7 @@ type OrganizationLicense = {
   organizationId: string;
   licenseExists: boolean;
   status: "NOT_ACTIVATED" | "ACTIVE" | "EXPIRED";
-  activationSource: "NONE" | "LEGACY_GRACE" | "PAYMENT" | null;
+  activationSource: "NONE" | "LEGACY_GRACE" | "TRIAL" | "PAYMENT" | null;
   startsAt: string | null;
   expiresAt: string | null;
   remainingDays: number | null;
@@ -216,7 +216,14 @@ function getEffectiveInvitationStatus(invitation: Invitation) {
   return invitation.status;
 }
 
-function getLicenseStatusPresentation(status: OrganizationLicense["status"]) {
+function getLicenseStatusPresentation(
+  status: OrganizationLicense["status"],
+  activationSource: OrganizationLicense["activationSource"],
+) {
+  if (status === "ACTIVE" && activationSource === "TRIAL") {
+    return { label: "Free trial", className: "border-sky-400/25 bg-sky-500/10 text-sky-300" };
+  }
+
   switch (status) {
     case "ACTIVE":
       return { label: "Active", className: "border-emerald-400/25 bg-emerald-500/10 text-emerald-300" };
@@ -1675,8 +1682,8 @@ export default function OrganizationDetailsPage() {
                     </div>
                   </div>
                   {organization.license ? (
-                    <span className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold ${getLicenseStatusPresentation(organization.license.status).className}`}>
-                      {getLicenseStatusPresentation(organization.license.status).label}
+                    <span className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold ${getLicenseStatusPresentation(organization.license.status, organization.license.activationSource).className}`}>
+                      {getLicenseStatusPresentation(organization.license.status, organization.license.activationSource).label}
                     </span>
                   ) : (
                     <span className="inline-flex items-center rounded-full border border-slate-400/25 bg-slate-500/10 px-3 py-1.5 text-xs font-semibold text-slate-300">Unavailable</span>
@@ -1698,7 +1705,7 @@ export default function OrganizationDetailsPage() {
                     </div>
                     <div className="rounded-lg border border-[#29384b] bg-white/[0.02] p-3.5">
                       <p className="text-xs text-slate-300">Activation source</p>
-                      <p className="mt-1.5 text-sm font-semibold text-[#f8fafc]">{organization.license.activationSource === "LEGACY_GRACE" ? "Legacy grace" : organization.license.activationSource === "PAYMENT" ? "Payment" : organization.license.activationSource === "NONE" ? "Not activated" : "—"}</p>
+                      <p className="mt-1.5 text-sm font-semibold text-[#f8fafc]">{organization.license.activationSource === "TRIAL" ? "90-day free trial" : organization.license.activationSource === "LEGACY_GRACE" ? "Legacy grace" : organization.license.activationSource === "PAYMENT" ? "Payment" : organization.license.activationSource === "NONE" ? "Not activated" : "—"}</p>
                     </div>
                   </div>
                 ) : (
