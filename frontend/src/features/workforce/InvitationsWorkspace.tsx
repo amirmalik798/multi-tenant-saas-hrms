@@ -1,5 +1,7 @@
 "use client";
 
+
+import { EmailAddress } from "@/components/ui/EmailAddress";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CheckCircle2, Clock3, Mail, RefreshCw, Search, ShieldCheck, XCircle } from "lucide-react";
 import { useWorkspace } from "@/components/layout/WorkspaceGate";
@@ -108,7 +110,7 @@ export function InvitationsWorkspace() {
       <Metric label="Expired" value={visibleSummary.expired} icon={<RefreshCw size={16} />} />
       <Metric label="Revoked" value={visibleSummary.revoked} icon={<XCircle size={16} />} />
     </div>
-    {notice ? <div className="success-callout" role="status" style={{ marginBottom: 12 }}>{notice}</div> : null}
+    {notice ? <div className="success-callout" role="status" style={{ marginBottom: 12, textTransform: "none" }}>{notice}</div> : null}
     {error ? <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{error}</div> : null}
     <Panel>
       <div className="toolbar">
@@ -123,22 +125,22 @@ export function InvitationsWorkspace() {
         const pending = item.display_status === "PENDING";
         const canResend = canManage && pending && (user.role === "ORGANIZATION_ADMIN" || item.workforce_role !== "HR_MANAGER");
         return <tr key={item.id}>
-          <td><span className="table-primary">{item.employee_name || item.email}</span><span className="table-secondary">{item.employee_code || "No employee code"} · {item.email}</span></td>
+          <td><span className="table-primary">{item.employee_name || <EmailAddress value={item.email} />}</span><span className="table-secondary">{item.employee_code || "No employee code"} · <EmailAddress value={item.email} /></span></td>
           <td>{humanize(item.workforce_role || "EMPLOYEE")}</td>
           <td><StatusBadge value={item.display_status || item.status} /></td>
           <td>{formatDate(item.created_at, timeZone)}</td>
           <td>{formatDate(item.expires_at, timeZone)}</td>
-          <td>{item.invited_by_email || "—"}</td>
+          <td>{item.invited_by_email ? <EmailAddress value={item.invited_by_email} /> : "—"}</td>
           <td><div style={{ display: "flex", justifyContent: "flex-end", gap: 4 }}>{canResend ? <Button size="sm" variant="ghost" disabled={saving} onClick={() => void resend(item)}>Resend</Button> : null}{canManage && pending ? <Button size="sm" variant="ghost" disabled={saving} onClick={() => { setSelected(item); setReason(""); setRevokeOpen(true); }}>Revoke</Button> : null}<Button size="sm" variant="ghost" onClick={() => setSelected(item)}>History</Button></div></td>
         </tr>;
       })}</tbody></table></div> : null}
       <div className="table-footer"><span>Page {page} of {totalPages}</span><div style={{ display: "flex", gap: 7 }}><Button size="sm" variant="secondary" disabled={page <= 1 || loading} onClick={() => setPage((value) => Math.max(1, value - 1))}>Previous</Button><Button size="sm" variant="secondary" disabled={page >= totalPages || loading} onClick={() => setPage((value) => Math.min(totalPages, value + 1))}>Next</Button></div></div>
     </Panel>
     <Drawer open={revokeOpen} title="Revoke invitation" description="The existing invitation link will no longer be usable. This does not delete the workforce profile." onClose={() => { if (!saving) { setRevokeOpen(false); setSelected(null); setReason(""); } }} width="standard" footer={<><Button variant="secondary" disabled={saving} onClick={() => { setRevokeOpen(false); setSelected(null); setReason(""); }}>Keep invitation</Button><Button variant="danger" busy={saving} onClick={() => void revoke()}>Revoke invitation</Button></>}>
-      {selected ? <div className="form-section"><div className="form-note"><ShieldCheck size={15} /> {selected.email}</div><Field label="Reason (optional)" hint="The reason is recorded in the invitation history."><TextArea rows={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></Field></div> : null}
+      {selected ? <div className="form-section"><div className="form-note"><ShieldCheck size={15} /> <EmailAddress value={selected.email} /></div><Field label="Reason (optional)" hint="The reason is recorded in the invitation history."><TextArea rows={3} maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} /></Field></div> : null}
     </Drawer>
     <Drawer open={Boolean(selected) && !revokeOpen} title="Invitation history" description="Current invitation status and recorded events." onClose={() => setSelected(null)} width="standard" footer={<Button onClick={() => setSelected(null)}>Close</Button>}>
-      {selected ? <><div className="form-grid"><div><p className="field-hint">Person</p><p className="table-primary">{selected.employee_name || selected.email}</p></div><div><p className="field-hint">Status</p><StatusBadge value={selected.display_status || selected.status} /></div><div><p className="field-hint">Invitation email</p><p className="table-primary">{selected.email}</p></div><div><p className="field-hint">Created</p><p className="table-primary">{formatDate(selected.created_at, timeZone)}</p></div></div><div className="form-section"><h3 className="form-section-title">History</h3>{selected.history?.length ? selected.history.map((event, index) => <div key={`${event.event_type}-${index}`} className="history-event"><span className="history-dot" /><div><strong>{humanize(event.event_type)}</strong><p>{event.reason || "No additional note"}</p><small>{event.effective_at ? formatDate(event.effective_at, timeZone) : "Time unavailable"}</small></div></div>) : <p className="field-hint">No additional invitation history is available.</p>}</div></> : null}
+      {selected ? <><div className="form-grid"><div><p className="field-hint">Person</p><p className="table-primary">{selected.employee_name || <EmailAddress value={selected.email} />}</p></div><div><p className="field-hint">Status</p><StatusBadge value={selected.display_status || selected.status} /></div><div><p className="field-hint">Invitation email</p><p className="table-primary"><EmailAddress value={selected.email} /></p></div><div><p className="field-hint">Created</p><p className="table-primary">{formatDate(selected.created_at, timeZone)}</p></div></div><div className="form-section"><h3 className="form-section-title">History</h3>{selected.history?.length ? selected.history.map((event, index) => <div key={`${event.event_type}-${index}`} className="history-event"><span className="history-dot" /><div><strong>{humanize(event.event_type)}</strong><p>{event.reason || "No additional note"}</p><small>{event.effective_at ? formatDate(event.effective_at, timeZone) : "Time unavailable"}</small></div></div>) : <p className="field-hint">No additional invitation history is available.</p>}</div></> : null}
     </Drawer>
   </>;
 }
