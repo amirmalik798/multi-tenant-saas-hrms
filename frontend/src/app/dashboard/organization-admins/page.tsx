@@ -1275,7 +1275,7 @@ export default function OrganizationAdminsPage() {
               role="status"
               className="mb-5 flex items-start justify-between gap-4 rounded-lg border border-emerald-400/20 bg-emerald-500/10 p-4 text-sm text-emerald-300"
             >
-              <p>{statusChangeMessage}</p>
+              <p style={{ textTransform: "none" }}>{statusChangeMessage}</p>
               <button
                 type="button"
                 onClick={() => setStatusChangeMessage("")}
@@ -1801,7 +1801,7 @@ export default function OrganizationAdminsPage() {
                       <Icon name="email" size={17} /> Invite replacement administrator
                     </button>
                     <p className="mt-2 text-xs leading-5 text-slate-400">Invite the successor first. Keep the current admin active until the new admin accepts and you can verify access; then suspend the former account with an audit reason.</p>
-                    {replacementInviteMessage && <p role="status" className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-500/10 p-3 text-xs leading-5 text-emerald-200">{replacementInviteMessage}</p>}
+                    {replacementInviteMessage && <p role="status" style={{ textTransform: "none" }} className="mt-3 rounded-lg border border-emerald-400/20 bg-emerald-500/10 p-3 text-xs leading-5 text-emerald-200">{replacementInviteMessage}</p>}
                   </div>
                 )}
               </section>
