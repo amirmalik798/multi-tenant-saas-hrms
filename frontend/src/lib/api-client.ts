@@ -22,7 +22,7 @@ function messageFrom(payload: unknown, fallback: string): string {
   return fallback;
 }
 
-const EMAIL_ADDRESS_PATTERN = /[A-Z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+/gi;
+const EMAIL_ADDRESS_PATTERN = /[A-Z0-9.!#$%&'*+/=?^`{|}~-]+@[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?(?:\.[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?)+/gi;
 
 export function normalizeEmailText(value: string): string {
   return value.replace(EMAIL_ADDRESS_PATTERN, (address) => address.toLowerCase());
