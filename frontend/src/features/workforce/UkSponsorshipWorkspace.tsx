@@ -1196,6 +1196,34 @@ export function UkSponsorshipWorkspace() {
                   <div className="uksp-document-status-grid">
                     {DOCUMENT_FIELDS.map((definition) => {
                       const document = record.documents.find((item) => item.type === definition.type);
+                      const documentNumber = documentNumberValue(record, definition.type);
+                      const issueDate = documentIssueDate(record, definition.type);
+                      const expiryDate = documentExpiryDate(record, definition.type);
+                      const state = expiryState(expiryDate, today);
+                      const isMissing = !document;
+                      const detailLabel = isMissing
+                        ? "No file uploaded"
+                        : expiryDate
+                          ? state.days !== null && state.days < 0
+                            ? `${Math.abs(state.days)} days overdue`
+                            : state.days === 0
+                              ? "Due today"
+                              : state.days !== null && state.days <= 90
+                                ? `Due in ${state.days} days`
+                                : "No immediate expiry risk"
+                          : "Expiry date not recorded";
+                      const tone = isMissing ? (definition.core ? "danger" : "muted") : expiryDate ? state.tone : "muted";
+                      const expiryDisplay = expiryDate ? displayDate(expiryDate) : "Not recorded";
+                      const documentNumberDisplay = documentNumber ?? "Not recorded";
+                      const issueDateDisplay = issueDate ? displayDate(issueDate) : "Not recorded";
+                      const accessibilitySummary = [
+                        definition.label,
+                        "Expiry: " + expiryDisplay,
+                        "Document number: " + documentNumberDisplay,
+                        "Issue date: " + issueDateDisplay,
+                        "Status: " + detailLabel,
+                      ].join(". ");
+
                       return (
                         <button
                           type="button"
@@ -1203,11 +1231,15 @@ export function UkSponsorshipWorkspace() {
                           key={definition.type}
                           disabled={!document}
                           title={document ? `View ${definition.label}` : "No document uploaded"}
-                          aria-label={document ? `View ${definition.label}` : `${definition.label}: no document uploaded`}
+                          aria-label={accessibilitySummary}
                           onClick={() => {
                             if (document) setPreviewDocument({ document, employeeName });
                           }}
                         >
+                          <span className="uksp-document-status-copy">
+                            <strong>{definition.label}</strong>
+                            {!document ? <small>{definition.core ? "Required evidence missing" : "Optional evidence not added"}</small> : null}
+                          </span>
                           {document ? (
                             <span className={`uksp-document-status-thumb ${document.content_type.startsWith("image/") ? "is-image" : "is-file"}`} aria-hidden="true">
                               {document.content_type.startsWith("image/") ? (
@@ -1227,9 +1259,23 @@ export function UkSponsorshipWorkspace() {
                           ) : (
                             <span className="uksp-document-status-mark" aria-hidden="true">{definition.core ? "!" : "○"}</span>
                           )}
-                          <span className="uksp-document-status-copy">
-                            <strong>{definition.label}</strong>
-                            {!document ? <small>{definition.core ? "Required evidence missing" : "Optional evidence not added"}</small> : null}
+                          <span className="uksp-document-status-meta-row">
+                            <span className="uksp-document-status-meta-item">
+                              <small>Expiry</small>
+                              <strong>{expiryDisplay}</strong>
+                            </span>
+                            <span className="uksp-document-status-meta-item">
+                              <small>Document number</small>
+                              <strong>{documentNumberDisplay}</strong>
+                            </span>
+                            <span className="uksp-document-status-meta-item">
+                              <small>Issue date</small>
+                              <strong>{issueDateDisplay}</strong>
+                            </span>
+                            <span className="uksp-document-status-meta-status">
+                              <small>Status</small>
+                              <StatusPill label={detailLabel} tone={tone} />
+                            </span>
                           </span>
                         </button>
                       );
@@ -1239,45 +1285,8 @@ export function UkSponsorshipWorkspace() {
 
                 <section className="uksp-employee-expiry" aria-label="Document expiry monitoring">
                   <div className="uksp-employee-section-heading">
-                    <div><h4>Expiry monitoring</h4><p>Recorded dates are shown for all six evidence categories.</p></div>
+                    <div><h4>Expiry monitoring</h4><p>Expiry dates, document numbers and issue dates are displayed in each document box.</p></div>
                     {nearest ? <div className={`uksp-nearest-expiry-tag ${(nearest.days ?? 999999) < 0 ? "is-danger" : (nearest.days ?? 999999) <= 90 ? "is-warning" : ""}`}><span>Next expiry</span><strong>{nearest.label} · {displayDate(nearest.date)}</strong></div> : null}
-                  </div>
-                  <div className="uksp-expiry-status-grid">
-                    {DOCUMENT_FIELDS.map((definition) => {
-                      const document = record.documents.find((item) => item.type === definition.type);
-                      const documentNumber = documentNumberValue(record, definition.type);
-                      const issueDate = documentIssueDate(record, definition.type);
-                      const expiryDate = documentExpiryDate(record, definition.type);
-                      const state = expiryState(expiryDate, today);
-                      const isMissing = !document;
-                      const detailLabel = isMissing
-                        ? "No file uploaded"
-                        : expiryDate
-                          ? state.days !== null && state.days < 0
-                            ? `${Math.abs(state.days)} days overdue`
-                            : state.days === 0
-                              ? "Due today"
-                              : state.days !== null && state.days <= 90
-                                ? `Due in ${state.days} days`
-                                : "No immediate expiry risk"
-                          : "Expiry date not recorded";
-                      const tone = isMissing ? (definition.core ? "danger" : "muted") : expiryDate ? state.tone : "muted";
-                      return (
-                        <div className="uksp-expiry-status-item" key={definition.type}>
-                          <span>{definition.label}</span>
-                          <div style={{ display: "grid", gap: 3, minWidth: 0 }}>
-                            <strong>{expiryDate ? displayDate(expiryDate) : "Expiry: Not recorded"}</strong>
-                            <small style={{ color: "var(--muted)", overflowWrap: "anywhere" }}>
-                              Document number: {documentNumber ?? "Not recorded"}
-                            </small>
-                            <small style={{ color: "var(--muted)" }}>
-                              Issue date: {issueDate ? displayDate(issueDate) : "Not recorded"}
-                            </small>
-                          </div>
-                          <StatusPill label={detailLabel} tone={tone} />
-                        </div>
-                      );
-                    })}
                   </div>
                 </section>
 
