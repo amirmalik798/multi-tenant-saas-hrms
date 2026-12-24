@@ -1,4 +1,6 @@
 "use client";
+
+import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -559,7 +561,7 @@ export default function OrganizationsPage() {
           router.replace("/");
           return;
         }
-        const data = await response.json().catch(() => ({}));
+        const data = normalizeEmailFields(await response.json()).catch(() => ({}));
         if (!response.ok || typeof data.available !== "boolean") {
           throw new Error(data.message || "Slug availability could not be verified.");
         }
@@ -591,7 +593,7 @@ export default function OrganizationsPage() {
           return;
         }
 
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
 
         if (isActive) {
           setUser(data.user ?? null);
@@ -663,7 +665,7 @@ export default function OrganizationsPage() {
           throw new Error("Could not load organizations. Please try again.");
         }
 
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         const items = Array.isArray(data) ? data : data.organizations;
 
         if (!Array.isArray(items)) {
@@ -789,7 +791,7 @@ export default function OrganizationsPage() {
           return;
         }
 
-        const data = await response.json().catch(() => ({}));
+        const data = normalizeEmailFields(await response.json()).catch(() => ({}));
 
         if (!response.ok) {
           throw new Error(
@@ -897,7 +899,7 @@ export default function OrganizationsPage() {
           return;
         }
 
-        const data = await response.json().catch(() => ({}));
+        const data = normalizeEmailFields(await response.json()).catch(() => ({}));
 
         if (!response.ok) {
           throw new Error(
@@ -1007,7 +1009,7 @@ export default function OrganizationsPage() {
         router.replace("/");
         return;
       }
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
       if (!response.ok || !Array.isArray(data.users)) {
         throw new Error(data.message || "Could not load more user accounts.");
       }
@@ -1289,7 +1291,7 @@ export default function OrganizationsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: "SUSPENDED", restoreArchived: true, reason }),
       });
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Could not restore this organization.");
       setOrganizationsReloadKey((key) => key + 1);
       setSelectedOrganization((current) => current?.id === organization.id ? { ...current, status: "SUSPENDED" } : current);
@@ -1336,7 +1338,7 @@ export default function OrganizationsPage() {
           body: JSON.stringify({ confirmationSlug: deleteConfirmationSlug.trim() }),
         },
       );
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
 
       if (response.status === 401) {
         setDeleteActionOrganization(null);
@@ -1465,7 +1467,7 @@ export default function OrganizationsPage() {
           body: JSON.stringify({ status: nextStatus }),
         },
       );
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
 
       if (response.status === 401) {
         setStatusActionOrganization(null);
@@ -1557,7 +1559,7 @@ export default function OrganizationsPage() {
         },
       );
 
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
 
       if (response.status === 401) {
         router.replace("/");
@@ -1641,7 +1643,7 @@ export default function OrganizationsPage() {
           router.replace("/");
           return;
         }
-        const data = await response.json().catch(() => ({}));
+        const data = normalizeEmailFields(await response.json()).catch(() => ({}));
         if (!response.ok) {
           throw new Error(data.message || "Could not load license information.");
         }
@@ -1740,7 +1742,7 @@ export default function OrganizationsPage() {
         method: "POST",
       });
 
-      const data = (await response.json().catch(() => ({}))) as {
+      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as {
         message?: string;
       };
 
