@@ -1471,7 +1471,7 @@ export function UkSponsorshipWorkspace() {
             {!canUpdate ? <div className="info-callout" style={{ marginBottom: 14 }}>You have read-only access to this sponsorship record.</div> : null}
             <div className="form-grid">
               <Field label="Nationality" hint="Required for a sponsorship record.">
-                <TextInput value={nationality} onChange={(event) => setNationality(event.target.value)} maxLength={120} disabled={!canUpdate || saving} placeholder="Enter nationality" />
+                <TextInput value={nationality} onChange={(event) => setNationality(event.target.value)} maxLength={120} disabled={!canUpdate || saving}  />
               </Field>
             </div>
 
