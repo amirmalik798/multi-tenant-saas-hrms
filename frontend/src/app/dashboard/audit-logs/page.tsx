@@ -1,4 +1,6 @@
 "use client";
+
+import { normalizeEmailFields } from "@/lib/api-client";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -247,7 +249,7 @@ export default function AuditLogsPage() {
           cache: "no-store",
           credentials: "same-origin",
         });
-        const data = await response.json().catch(() => null);
+        const data = normalizeEmailFields(await response.json()).catch(() => null);
 
         if (!response.ok || !data?.user) {
           router.replace("/");
@@ -280,7 +282,7 @@ export default function AuditLogsPage() {
         }
         if (!response.ok) return;
 
-        const data = await response.json();
+        const data = normalizeEmailFields(await response.json());
         const candidates: unknown = Array.isArray(data) ? data : data.organizations;
         if (!Array.isArray(candidates)) return;
 
@@ -334,7 +336,7 @@ export default function AuditLogsPage() {
           credentials: "same-origin",
           signal: controller.signal,
         });
-        const data = await response.json().catch(() => null);
+        const data = normalizeEmailFields(await response.json()).catch(() => null);
 
         if (response.status === 401) {
           router.replace("/");
@@ -430,7 +432,7 @@ export default function AuditLogsPage() {
         method: "POST",
         credentials: "same-origin",
       });
-      const data = await response.json().catch(() => ({}));
+      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
       if (!response.ok) throw new Error(data.message || "Logout failed.");
       router.replace("/");
       router.refresh();
