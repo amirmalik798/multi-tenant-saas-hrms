@@ -476,21 +476,25 @@ button.uksp-document-status-item:disabled{cursor:default}
 }
 
 .uksp-document-status-meta-status {
-  display: flex;
+  display: grid;
   grid-column: 1 / -1;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-items: start;
+  align-items: start;
+  justify-content: start;
+  gap: 5px;
   min-width: 0;
   padding-top: 7px;
   border-top: 1px dashed var(--border);
 }
 
-.uksp-document-status-meta-status .status-pill {
+.uksp-document-status-meta-status > span:last-child {
+  display: inline-flex;
   flex: 0 1 auto;
   max-width: 100%;
-  white-space: normal;
-  text-align: center;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  text-align: left;
+  line-height: 1.35;
 }
 
 @media (max-width: 520px) {
