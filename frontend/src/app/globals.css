@@ -68,7 +68,7 @@ input[name*="email" i],
 input[id*="email" i],
 input[aria-label*="email" i],
 a[href^="mailto:"] {
-  text-transform: lowercase;
+  text-transform: lowercase !important;
 }
 input::placeholder, textarea::placeholder { text-transform: capitalize; }
 .uppercase { text-transform: capitalize !important; }
