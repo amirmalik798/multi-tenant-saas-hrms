@@ -201,8 +201,28 @@ export function WorkforceWorkspace() {
     } else if (uuidPattern.test(requestedDepartment)) {
       setDepartmentFilter(requestedDepartment);
     }
+
+    // The overview CTA deep-links into this existing creation drawer. Consume
+    // the one-shot query flag so refreshing or revisiting the directory does
+    // not unexpectedly reopen the form.
+    if (query.get("create") === "true") {
+      if (canCreate) {
+        detailRequestRef.current += 1;
+        setSelected(null);
+        setSelectedId(null);
+        setDetailLoading(false);
+        setDrawerMode("create");
+      }
+      query.delete("create");
+      const remainingQuery = query.toString();
+      const nextUrl = window.location.pathname +
+        (remainingQuery ? "?" + remainingQuery : "") +
+        window.location.hash;
+      window.history.replaceState(window.history.state, "", nextUrl);
+    }
+
     setQueryFiltersReady(true);
-  }, []);
+  }, [canCreate]);
 
   useEffect(() => {
     if (queryFiltersReady) void load();
