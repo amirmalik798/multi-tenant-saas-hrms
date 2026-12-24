@@ -46,7 +46,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     cache: "no-store",
     headers: { ...(init?.body ? { "Content-Type": "application/json" } : {}), ...init?.headers },
   });
-  const payload = normalizeEmailFields(await response.json()).catch(() => null) as T | null;
+  const payload = normalizeEmailFields(await response.json().catch(() => null)) as T | null;
   if (!response.ok) {
     const message = payload && typeof payload === "object" && "message" in payload && typeof payload.message === "string"
       ? payload.message : `Request failed (${response.status}).`;
