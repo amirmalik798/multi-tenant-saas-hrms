@@ -436,6 +436,16 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
       setError("Enter the complete phone number after the country calling code.");
       return;
     }
+    if (mode === "create" && isUkEmployee) {
+      for (const { key, label } of UK_DOCUMENT_FIELDS) {
+        const documentType = UK_SPONSORSHIP_DOCUMENT_TYPES[key];
+        const metadata = ukSponsorship.document_metadata[documentType];
+        if (metadata?.issueDate && metadata.expiryDate && metadata.issueDate > metadata.expiryDate) {
+          setError(`${label}: issue date must be on or before expiry date.`);
+          return;
+        }
+      }
+    }
     setSaving(true); setError("");
     const body: Record<string, unknown> = {
       employee_code: form.employee_code.trim().toUpperCase(), first_name: form.first_name.trim(), last_name: form.last_name.trim(), email: form.email.trim().toLowerCase(), phone: form.phone.trim(), country: form.country.trim(), city: form.city.trim(), designation: form.designation.trim(), joining_date: form.joining_date, workforce_role: form.workforce_role,
