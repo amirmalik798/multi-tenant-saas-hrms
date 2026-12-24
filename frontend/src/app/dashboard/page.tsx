@@ -1,4 +1,5 @@
 "use client";
+import { EmailAddress } from "@/components/ui/EmailAddress";
 
 import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -1320,7 +1321,7 @@ export default function DashboardPage() {
                         </td>
                         <td className="px-3 py-4 align-middle min-w-0">
                           <span className="block max-w-[175px] truncate text-[#cbd5e1]" title={organization.organization_admin_email || "No linked Organization Admin account"}>
-                            {organization.organization_admin_email || "Not assigned"}
+                            {organization.organization_admin_email ? <EmailAddress value={organization.organization_admin_email} /> : "Not assigned"}
                           </span>
                         </td>
                         <td className="px-3 py-4 align-middle min-w-0">
