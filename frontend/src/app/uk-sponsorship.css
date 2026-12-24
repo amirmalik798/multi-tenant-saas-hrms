@@ -44,6 +44,7 @@
 .uksp-directory-filter{flex:0 0 auto}
 .uksp-directory-filter span{font-size:9px;font-weight:700}
 .uksp-directory-filter select{max-width:210px;border:0;outline:0;background:transparent;color:var(--text);font:inherit;font-size:10px}
+.uksp-directory-filter select:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
 .uksp-directory-count{margin-left:auto;color:var(--muted);font-size:9px;white-space:nowrap}
 .uksp-directory-empty{display:grid;justify-items:center;gap:5px;padding:35px 15px;border:1px dashed var(--border);border-radius:12px;background:var(--surface)}
 .uksp-directory-empty strong{color:var(--text-strong);font-size:12px}
