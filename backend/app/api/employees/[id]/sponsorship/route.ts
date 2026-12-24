@@ -98,6 +98,7 @@ export async function GET(_request: Request, context: RouteContext) {
          TO_CHAR(d.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS uploaded_at,
          d.effective_from::text AS effective_from,
          d.effective_to::text AS effective_to,
+         d.sponsorship_metadata,
          d.version_number
        FROM public.employees AS e
        LEFT JOIN public.employee_uk_sponsorship AS s
@@ -138,6 +139,7 @@ export async function GET(_request: Request, context: RouteContext) {
         uploaded_at: row.uploaded_at,
         effective_from: row.effective_from,
         effective_to: row.effective_to,
+        metadata: row.sponsorship_metadata ?? {},
         download_url: `/employees/${encodeURIComponent(id)}/sponsorship/documents/${encodeURIComponent(row.document_type)}`,
       }));
     const passportExpiryDate = documents.find((document) => document.type === "UK_PASSPORT")?.effective_to ?? first.passport_expiry_date;
@@ -247,6 +249,35 @@ export async function PUT(request: Request, context: RouteContext) {
       }
     }
 
+    for (const documentType of upload.submittedDocumentMetadataTypes) {
+      const metadata = upload.documentMetadata[documentType];
+      if (!metadata) continue;
+      await client.query(
+        `UPDATE public.employee_documents
+         SET effective_from = $4::date,
+             sponsorship_metadata = $5::jsonb,
+             updated_at = NOW()
+         WHERE organization_id = $1::uuid
+           AND employee_id = $2::uuid
+           AND document_type = $3
+           AND is_current IS TRUE`,
+        [
+          actor.organizationId,
+          id,
+          documentType,
+          metadata.issueDate,
+          JSON.stringify({
+            documentNumber: metadata.documentNumber,
+            referenceNumber: metadata.referenceNumber,
+            issuingAuthority: metadata.issuingAuthority,
+            issuingCountry: metadata.issuingCountry,
+            placeOfIssue: metadata.placeOfIssue,
+            notes: metadata.notes,
+          }),
+        ],
+      );
+    }
+
     for (const document of upload.documents) {
       if (!isSponsorshipDocumentType(document.documentType)) {
         throw new Error("Unsupported UK sponsorship document type.");
@@ -308,13 +339,14 @@ export async function PUT(request: Request, context: RouteContext) {
            supersedes_document_id,
            effective_from,
            effective_to,
+           sponsorship_metadata,
            legal_hold,
            contract_id
          )
          VALUES (
            $1::uuid, $2::uuid, $3, 'HR_ONLY', $4, $5, $6,
            $7, $8, $9::uuid, COALESCE($10::uuid, gen_random_uuid()),
-           $11, TRUE, $12::uuid, NULL, $13::date, FALSE, NULL
+           $11, TRUE, $12::uuid, $13::date, $14::date, $15::jsonb, FALSE, NULL
          )`,
         [
           actor.organizationId,
@@ -329,7 +361,16 @@ export async function PUT(request: Request, context: RouteContext) {
           previous?.document_family_id ?? null,
           nextVersion,
           previous?.id ?? null,
+          upload.documentMetadata[document.documentType]?.issueDate ?? null,
           expiryDate,
+          JSON.stringify({
+            documentNumber: upload.documentMetadata[document.documentType]?.documentNumber ?? null,
+            referenceNumber: upload.documentMetadata[document.documentType]?.referenceNumber ?? null,
+            issuingAuthority: upload.documentMetadata[document.documentType]?.issuingAuthority ?? null,
+            issuingCountry: upload.documentMetadata[document.documentType]?.issuingCountry ?? null,
+            placeOfIssue: upload.documentMetadata[document.documentType]?.placeOfIssue ?? null,
+            notes: upload.documentMetadata[document.documentType]?.notes ?? null,
+          }),
         ],
       );
     }
