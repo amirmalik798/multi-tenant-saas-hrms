@@ -149,6 +149,7 @@ export async function readSponsorshipUpload(request: Request): Promise<
       documents: ValidatedSponsorshipDocument[];
       documentExpiryDates: Partial<Record<UkSponsorshipDocumentType, string | null>>;
       documentMetadata: Partial<Record<UkSponsorshipDocumentType, SponsorshipDocumentMetadata>>;
+      submittedDocumentMetadataTypes: UkSponsorshipDocumentType[];
   submittedDocumentExpiryTypes: UkSponsorshipDocumentType[];
     }
   | { ok: false; status: 400 | 413; message: string }
@@ -271,7 +272,11 @@ export async function readSponsorshipUpload(request: Request): Promise<
   }
 
   const documentMetadata: Partial<Record<UkSponsorshipDocumentType, SponsorshipDocumentMetadata>> = {};
+  const submittedDocumentMetadataTypes: UkSponsorshipDocumentType[] = [];
   for (const documentType of UK_SPONSORSHIP_DOCUMENT_TYPES) {
+    if (SPONSORSHIP_METADATA_FIELDS.some((field) => form.has(`${field}_${documentType}`))) {
+      submittedDocumentMetadataTypes.push(documentType);
+    }
     const field = (name: typeof SPONSORSHIP_METADATA_FIELDS[number]) => form.get(`${name}_${documentType}`);
     const documentNumber = normalizeMetadataText(field("document_number"), 120);
     const referenceNumber = normalizeMetadataText(field("reference_number"), 120);
@@ -333,6 +338,7 @@ export async function readSponsorshipUpload(request: Request): Promise<
     documents,
     documentExpiryDates,
     documentMetadata,
+    submittedDocumentMetadataTypes,
     submittedDocumentExpiryTypes,
   };
 }
