@@ -147,6 +147,8 @@ type SponsorshipRecord = {
   designation: string | null;
   workforce_role: string | null;
   department_name: string | null;
+  department_id?: string | null;
+  manager_id?: string | null;
   manager_name: string | null;
   joining_date: string | null;
   employment_status: string;
@@ -741,7 +743,8 @@ export function UkSponsorshipWorkspace() {
   async function loadDetail(employeeId: string, expectedRequestId?: number) {
     const result = await apiRequest<{ sponsorship?: SponsorshipDetail }>("/employees/" + encodeURIComponent(employeeId) + "/sponsorship");
     if (expectedRequestId !== undefined && expectedRequestId !== requestId.current) return;
-    const sponsorship = result.sponsorship ?? {
+    const sponsorship: SponsorshipDetail = result.sponsorship ?? {
+      employee_profile: undefined,
       nationality: "",
       passport_expiry_date: null,
       visa_expiry_date: null,
