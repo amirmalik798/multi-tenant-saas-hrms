@@ -28,12 +28,17 @@ export function normalizeEmailText(value: string): string {
   return value.replace(EMAIL_ADDRESS_PATTERN, (address) => address.toLowerCase());
 }
 
-function normalizeEmailResponseValue(value: unknown): unknown {
-  if (typeof value === "string") return normalizeEmailText(value);
-  if (Array.isArray(value)) return value.map(normalizeEmailResponseValue);
+function normalizeEmailResponseValue(value: unknown, fieldName = ""): unknown {
+  if (typeof value === "string") {
+    // Keep machine-readable values intact; a matching substring in a signed
+    // URL, token, password, or path must never be changed.
+    if (/(?:url|uri|href|src|path|token|secret|password|signature)/i.test(fieldName)) return value;
+    return normalizeEmailText(value);
+  }
+  if (Array.isArray(value)) return value.map((item) => normalizeEmailResponseValue(item, fieldName));
   if (value && typeof value === "object") {
     return Object.fromEntries(
-      Object.entries(value as Record<string, unknown>).map(([key, nested]) => [key, normalizeEmailResponseValue(nested)]),
+      Object.entries(value as Record<string, unknown>).map(([key, nested]) => [key, normalizeEmailResponseValue(nested, key)]),
     );
   }
   return value;
