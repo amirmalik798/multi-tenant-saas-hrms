@@ -1,5 +1,7 @@
 "use client";
 
+
+import { normalizeEmailFields } from "@/lib/api-client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
@@ -224,7 +226,7 @@ export default function PlatformPaymentsPage() {
           credentials: "same-origin",
           cache: "no-store",
         });
-        const result = await response.json().catch(() => null);
+        const result = normalizeEmailFields(await response.json()).catch(() => null);
         if (!response.ok || result?.authenticated !== true || result?.user?.role !== "SUPER_ADMIN") {
           router.replace("/");
           return;
@@ -247,7 +249,7 @@ export default function PlatformPaymentsPage() {
       try {
         const response = await fetch("/api/backend/organizations", { cache: "no-store" });
         if (!response.ok) return;
-        const result = await response.json().catch(() => null);
+        const result = normalizeEmailFields(await response.json()).catch(() => null);
         const candidates = Array.isArray(result) ? result : result?.organizations;
         if (!Array.isArray(candidates)) return;
         const valid = candidates.filter((item: unknown): item is CommandPaletteOrganization =>
@@ -299,7 +301,7 @@ export default function PlatformPaymentsPage() {
         cache: "no-store",
         signal: controller.signal,
       });
-      const result = await response.json().catch(() => null);
+      const result = normalizeEmailFields(await response.json()).catch(() => null);
       if (!response.ok || result?.status !== "ok") {
         throw new Error(typeof result?.message === "string" ? result.message : "Unable to load payment submissions.");
       }
@@ -406,7 +408,7 @@ export default function PlatformPaymentsPage() {
     setLogoutError("");
     try {
       const response = await fetch("/api/backend/auth/logout", { method: "POST" });
-      const result = await response.json().catch(() => ({}));
+      const result = normalizeEmailFields(await response.json()).catch(() => ({}));
       if (!response.ok) throw new Error(result?.message || "Logout failed.");
       router.replace("/");
       router.refresh();
@@ -458,7 +460,7 @@ export default function PlatformPaymentsPage() {
             : { decision: "REJECT", rejectionReason: rejectionReason.trim() },
         ),
       });
-      const result = await response.json().catch(() => null);
+      const result = normalizeEmailFields(await response.json()).catch(() => null);
       if (!response.ok || result?.status !== "ok") {
         throw new Error(typeof result?.message === "string" ? result.message : "The payment review could not be completed.");
       }
