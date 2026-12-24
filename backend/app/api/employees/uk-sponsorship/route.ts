@@ -51,6 +51,9 @@ export async function GET() {
       "    'type', d.document_type, 'file_name', d.original_filename, 'content_type', d.mime_type, " +
       "    'file_size_bytes', d.size_bytes, 'version_number', d.version_number, 'uploaded_at', d.created_at, " +
       "    'effective_from', d.effective_from, 'effective_to', d.effective_to, " +
+      "    'metadata', d.sponsorship_metadata, " +
+      "    'document_number', d.sponsorship_metadata ->> 'documentNumber', " +
+      "    'reference_number', d.sponsorship_metadata ->> 'referenceNumber', " +
       "    'download_url', '/employees/' || e.id::text || '/sponsorship/documents/' || d.document_type " +
       "  ) ORDER BY d.document_type), '[]'::jsonb) AS documents, " +
       "  MAX(d.effective_to) FILTER (WHERE d.document_type = 'UK_PASSPORT') AS passport_expiry_date, " +
