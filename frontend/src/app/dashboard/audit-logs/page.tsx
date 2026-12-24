@@ -249,7 +249,7 @@ export default function AuditLogsPage() {
           cache: "no-store",
           credentials: "same-origin",
         });
-        const data = normalizeEmailFields(await response.json()).catch(() => null);
+        const data = normalizeEmailFields(await response.json().catch(() => null));
 
         if (!response.ok || !data?.user) {
           router.replace("/");
@@ -336,7 +336,7 @@ export default function AuditLogsPage() {
           credentials: "same-origin",
           signal: controller.signal,
         });
-        const data = normalizeEmailFields(await response.json()).catch(() => null);
+        const data = normalizeEmailFields(await response.json().catch(() => null));
 
         if (response.status === 401) {
           router.replace("/");
@@ -432,7 +432,7 @@ export default function AuditLogsPage() {
         method: "POST",
         credentials: "same-origin",
       });
-      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
+      const data = normalizeEmailFields(await response.json().catch(() => ({})));
       if (!response.ok) throw new Error(data.message || "Logout failed.");
       router.replace("/");
       router.refresh();
