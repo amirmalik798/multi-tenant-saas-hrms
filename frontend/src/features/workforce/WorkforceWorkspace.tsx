@@ -54,6 +54,7 @@ type UkSponsorshipDocumentType =
   | "UK_JOB_CONTRACT";
 type UkSponsorshipDocumentMetadata = {
   expiryDate: string;
+  documentNumber: string;
   issueDate: string;
   issuingAuthority: string;
   issuingCountry: string;
@@ -75,7 +76,7 @@ const blankUkSponsorship = (): UkSponsorshipForm => ({
   document_metadata: {},
 });
 const blankSponsorshipDocumentMetadata = (): UkSponsorshipDocumentMetadata => ({
-  expiryDate: "", issueDate: "", issuingAuthority: "", issuingCountry: "",
+  expiryDate: "", documentNumber: "", issueDate: "", issuingAuthority: "", issuingCountry: "",
 });
 const UK_SPONSORSHIP_DOCUMENT_TYPES: Record<keyof Pick<UkSponsorshipForm, "nationality_evidence" | "passport" | "visa" | "certificate_of_sponsorship" | "right_to_work" | "job_contract">, UkSponsorshipDocumentType> = {
   nationality_evidence: "UK_NATIONALITY_EVIDENCE",
@@ -483,6 +484,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
               const documentType = UK_SPONSORSHIP_DOCUMENT_TYPES[key];
               const metadata = ukSponsorship.document_metadata[documentType] ?? blankSponsorshipDocumentMetadata();
               sponsorshipData.set("expiry_date_" + documentType, metadata.expiryDate);
+              sponsorshipData.set("document_number_" + documentType, metadata.documentNumber);
               sponsorshipData.set("issue_date_" + documentType, metadata.issueDate);
               sponsorshipData.set("issuing_authority_" + documentType, metadata.issuingAuthority);
               sponsorshipData.set("issuing_country_" + documentType, metadata.issuingCountry);
@@ -618,6 +620,9 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
                 </div>
               </div>
               <div className="uk-sponsorship-document-metadata">
+                <Field label={documentType === "UK_PASSPORT" ? "Passport number" : documentType === "UK_VISA" ? "Visa number" : documentType === "UK_CERTIFICATE_OF_SPONSORSHIP" ? "CoS reference number" : "Document number"}>
+                  <TextInput value={metadata.documentNumber} maxLength={120} disabled={saving} onChange={(event) => updateMetadata("documentNumber", event.target.value)} placeholder="Enter document number" />
+                </Field>
                 <Field label="Expiry date" hint="Optional. Leave blank if this document does not expire.">
                   <TextInput type="date" value={metadata.expiryDate} disabled={saving} onChange={(event) => updateMetadata("expiryDate", event.target.value)} />
                 </Field>
