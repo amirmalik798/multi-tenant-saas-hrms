@@ -488,7 +488,7 @@ export default function OrganizationDetailsPage() {
           router.replace("/");
           return;
         }
-        const data = normalizeEmailFields(await response.json()).catch(() => ({}));
+        const data = normalizeEmailFields(await response.json().catch(() => ({})));
         if (!response.ok) {
           throw new Error(data.message || "Could not load organization users.");
         }
@@ -559,7 +559,7 @@ export default function OrganizationDetailsPage() {
           router.replace("/");
           return;
         }
-        const data = normalizeEmailFields(await response.json()).catch(() => ({}));
+        const data = normalizeEmailFields(await response.json().catch(() => ({})));
         if (!response.ok || !Array.isArray(data.users)) return;
         if (!firstPageData) firstPageData = data;
         const pageUsers = data.users as OrganizationAccount[];
@@ -686,7 +686,7 @@ export default function OrganizationDetailsPage() {
         router.replace("/");
         return;
       }
-      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
+      const data = normalizeEmailFields(await response.json().catch(() => ({})));
       if (!response.ok || !Array.isArray(data.users)) {
         throw new Error(data.message || "Could not load more organization users.");
       }
@@ -716,7 +716,7 @@ export default function OrganizationDetailsPage() {
       const response = await fetch("/api/backend/auth/logout", {
         method: "POST",
       });
-      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as {
+      const data = (normalizeEmailFields(await response.json().catch(() => ({})))) as {
         message?: string;
       };
       if (!response.ok) {
@@ -842,7 +842,7 @@ export default function OrganizationDetailsPage() {
           body: JSON.stringify({ invitationId: target.id, reason }),
         },
       );
-      const data = normalizeEmailFields(await response.json()).catch(() => ({}));
+      const data = normalizeEmailFields(await response.json().catch(() => ({})));
 
       if (response.status === 401) {
         router.replace("/");
