@@ -1,4 +1,5 @@
 "use client";
+import { EmailAddress } from "@/components/ui/EmailAddress";
 
 import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -1194,7 +1195,7 @@ export default function OrganizationAdminsPage() {
                       Super Admin
                     </p>
                     <p className="max-w-[190px] truncate text-xs leading-5 text-slate-300">
-                      {user.email || "Platform Administrator"}
+                      {user.email ? <EmailAddress value={user.email} /> : "Platform Administrator"}
                     </p>
                   </div>
                 </div>
@@ -1462,7 +1463,7 @@ export default function OrganizationAdminsPage() {
                           <SuperAdminUserAvatar organizationId={admin.organization_id} userId={admin.id} name={getDisplayName(admin)} size="sm" />
                           <div className="min-w-0 flex-1">
                             <p className="truncate font-semibold text-[#f8fafc]">{getDisplayName(admin)}</p>
-                            <p className="mt-0.5 truncate text-sm text-slate-300">{admin.email}</p>
+                            <p className="mt-0.5 truncate text-sm text-slate-300"><EmailAddress value={admin.email} /></p>
                           </div>
                           <span className={`inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${getStatusStyle(effectiveStatus)}`}>
                             <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${getStatusDotStyle(effectiveStatus)}`} />
@@ -1540,7 +1541,7 @@ export default function OrganizationAdminsPage() {
                                   {getDisplayName(admin)}
                                 </span>
                                 <span className="mt-1 block max-w-[245px] truncate text-xs text-slate-300">
-                                  {admin.email}
+                                  <EmailAddress value={admin.email} />
                                 </span>
                               </button>
                               <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -1704,7 +1705,7 @@ export default function OrganizationAdminsPage() {
                       {getDisplayName(selectedAdmin)}
                     </h3>
                     <p className="mt-1 break-all text-sm text-slate-300">
-                      {selectedAdmin.email}
+                      <EmailAddress value={selectedAdmin.email} />
                     </p>
                   </div>
                 </div>
@@ -2021,7 +2022,7 @@ export default function OrganizationAdminsPage() {
                   {getDisplayName(statusChangeAdmin)}
                 </p>
                 <p className="mt-1 break-all text-xs text-slate-400">
-                  {statusChangeAdmin.email}
+                  <EmailAddress value={statusChangeAdmin.email} />
                 </p>
               </div>
             </div>
@@ -2101,7 +2102,7 @@ export default function OrganizationAdminsPage() {
               <div className="min-w-0 flex-1">
                 <h2 id="replacement-admin-invite-title" className="text-lg font-bold tracking-tight">Invite a replacement Organization Admin</h2>
                 <p className="mt-2 break-words text-sm font-semibold text-slate-200">{replacementInviteAdmin.organization_name}</p>
-                <p className="mt-1 text-xs leading-5 text-slate-400">Current administrator: {replacementInviteAdmin.email}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-400">Current administrator: <EmailAddress value={replacementInviteAdmin.email} /></p>
               </div>
             </div>
             <div className="mt-5 rounded-xl border border-amber-400/20 bg-amber-500/[0.06] p-3 text-xs leading-5 text-amber-100">
