@@ -1,5 +1,7 @@
 "use client";
 
+
+import { EmailAddress } from "@/components/ui/EmailAddress";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { Activity, CheckCircle2, LockKeyhole, ShieldCheck, Users } from "lucide-react";
@@ -181,7 +183,7 @@ export function InvitationAcceptanceWorkspace({ token, type }: { token: string; 
               <p>Confirm your details and create a password to activate administrator access.</p>
               <div className="org-invitation-simple-context">
                 <strong>{preview.organizationName}</strong>
-                <span>{preview.email}</span>
+                <span><EmailAddress value={preview.email} /></span>
               </div>
             </div>
             <form className="org-invitation-simple-form" onSubmit={submit}>
@@ -278,7 +280,7 @@ export function InvitationAcceptanceWorkspace({ token, type }: { token: string; 
                 </div>
                 <div className="invitation-summary workforce-invitation-summary">
                   <div><span>Organization</span><strong>{preview.organizationName}</strong></div>
-                  <div><span>Email address</span><strong>{preview.email}</strong></div>
+                  <div><span>Email address</span><strong><EmailAddress value={preview.email} /></strong></div>
                   <div><span>Workforce member</span><strong>{preview.employeeName || preview.employeeCode || "Employee"}</strong></div>
                   <div><span>Assigned role</span><strong>{(preview.role || "EMPLOYEE").replaceAll("_", " ")}</strong></div>
                 </div>
