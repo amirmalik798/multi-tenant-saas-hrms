@@ -128,6 +128,17 @@ Get-Content -Raw .\backend\scripts\migrations\20261224_add_uk_sponsorship_docume
 
 The migration adds structured metadata storage to the existing sponsorship and employee-document records. It does not delete or rewrite uploaded files or document versions. It is safe to rerun.
 
+### Remove retired UK sponsorship metadata fields
+
+After pulling a version that includes `20261224_remove_unused_uk_sponsorship_metadata_fields.sql`, back up the database, then run this from the repository root in PowerShell:
+
+```powershell
+Get-Content -Raw .\\backend\\scripts\\migrations\\20261224_remove_unused_uk_sponsorship_metadata_fields.sql |
+  docker compose --env-file .env.docker exec -T db psql -v ON_ERROR_STOP=1 -U hrms_owner -d crm_db
+```
+
+This migration removes the retired `referenceNumber`, `placeOfIssue`, and `notes` keys from UK sponsorship JSONB metadata in both sponsorship records and current/historical employee-document rows. It preserves all other metadata, uploaded files, document versions, and expiry dates. It is safe to rerun.
+
 ## Configuration and security
 
 - Secrets are supplied at runtime through the untracked `.env.docker` file; they are not copied into either image.
