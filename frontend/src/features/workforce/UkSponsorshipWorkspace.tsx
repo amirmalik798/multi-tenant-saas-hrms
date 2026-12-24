@@ -322,6 +322,10 @@ const EMPTY_FILES: Record<DocumentField, File | null> = {
   job_contract: null,
 };
 
+function isUkCountryValue(value: string): boolean {
+  return ["united kingdom", "uk", "gb"].includes(value.trim().toLowerCase());
+}
+
 function todayInTimeZone(timeZone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -834,8 +838,9 @@ export function UkSponsorshipWorkspace() {
 
     setProfileSaving(true);
     setProfileError("");
+    const employeeId = selectedRecord.id;
     try {
-      await apiRequest("/employees/" + encodeURIComponent(selectedRecord.id), {
+      await apiRequest("/employees/" + encodeURIComponent(employeeId), {
         method: "PATCH",
         body: JSON.stringify({
           employee_code: profileForm.employee_code.trim().toUpperCase(),
@@ -854,14 +859,30 @@ export function UkSponsorshipWorkspace() {
           emergency_contact_phone: emergencyPhone || null,
         }),
       });
-      setNotice("Employee profile details saved.");
-      setNoticeIsError(false);
-      await Promise.all([load(true), loadDetail(selectedRecord.id)]);
     } catch (caught) {
       setProfileError(caught instanceof Error ? caught.message : "Unable to save employee profile details.");
-    } finally {
       setProfileSaving(false);
+      return;
     }
+
+    setNotice("Employee profile details saved.");
+    setNoticeIsError(false);
+    await load(true);
+
+    if (isUkCountryValue(profileForm.country)) {
+      try {
+        await loadDetail(employeeId);
+      } catch {
+        setProfileError("Employee details were saved, but the refreshed record could not be loaded. Close and reopen this record to refresh it.");
+      }
+    } else {
+      setDrawerOpen(false);
+      setSelectedRecord(null);
+      setDetail(null);
+      setNotice("Employee profile saved. This employee is no longer included in the UK sponsorship directory because their country is no longer the United Kingdom.");
+    }
+
+    setProfileSaving(false);
   }
 
   async function submitSponsorship(event: FormEvent<HTMLFormElement>) {
