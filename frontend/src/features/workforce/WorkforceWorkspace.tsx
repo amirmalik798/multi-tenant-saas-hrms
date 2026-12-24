@@ -86,7 +86,7 @@ const UK_SPONSORSHIP_DOCUMENT_TYPES: Record<keyof Pick<UkSponsorshipForm, "natio
   job_contract: "UK_JOB_CONTRACT",
 };
 const UK_DOCUMENT_FIELDS: { key: keyof Pick<UkSponsorshipForm, "nationality_evidence" | "passport" | "visa" | "certificate_of_sponsorship" | "right_to_work" | "job_contract">; label: string; hint: string }[] = [
-  { key: "nationality_evidence", label: "Nationality evidence", hint: "Optional supporting evidence for the declared nationality." },
+  { key: "nationality_evidence", label: "Nationality evidence (ID Card / Driving License)", hint: "Optional supporting evidence for the declared nationality." },
   { key: "passport", label: "Passport", hint: "Passport image or PDF." },
   { key: "visa", label: "Visa", hint: "Visa image or PDF." },
   { key: "certificate_of_sponsorship", label: "Certificate of Sponsorship", hint: "Certificate of Sponsorship (CoS)." },
@@ -594,8 +594,20 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
               }));
             };
             return <div className="uk-sponsorship-document" key={key}>
-              <div className="uk-sponsorship-document-copy"><strong>{label}</strong><span>{hint}</span></div>
-              <div className="form-grid">
+              <div className="uk-sponsorship-document-header">
+                <div className="uk-sponsorship-document-copy">
+                  <strong>{label}</strong>
+                  <span>{hint}</span>
+                </div>
+                <div className="uk-sponsorship-file-actions">
+                  <label className="uk-sponsorship-file-control">
+                    <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain" disabled={saving} onChange={(event) => setUkSponsorship((current) => ({ ...current, [key]: event.target.files?.[0] ?? null }))} />
+                    <span title={ukSponsorship[key]?.name ?? "Choose file"}>{ukSponsorship[key]?.name ?? "Choose file"}</span>
+                  </label>
+                  {ukSponsorship[key] ? <button type="button" className="uk-sponsorship-remove" disabled={saving} onClick={() => setUkSponsorship((current) => ({ ...current, [key]: null }))} aria-label={`Remove ${label}`}>Remove</button> : null}
+                </div>
+              </div>
+              <div className="uk-sponsorship-document-metadata">
                 <Field label="Expiry date" hint="Optional. Leave blank if this document does not expire.">
                   <TextInput type="date" value={metadata.expiryDate} disabled={saving} onChange={(event) => updateMetadata("expiryDate", event.target.value)} />
                 </Field>
@@ -609,14 +621,7 @@ function EmployeeDrawer({ open, mode, employee, loading, departments, managers, 
                   <TextInput value={metadata.issuingCountry} maxLength={120} disabled={saving} onChange={(event) => updateMetadata("issuingCountry", event.target.value)} placeholder="Enter issuing country" />
                 </Field>
               </div>
-              <div className="uk-sponsorship-file-actions">
-                <label className="uk-sponsorship-file-control">
-                  <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain" disabled={saving} onChange={(event) => setUkSponsorship((current) => ({ ...current, [key]: event.target.files?.[0] ?? null }))} />
-                  <span title={ukSponsorship[key]?.name ?? "Choose file"}>{ukSponsorship[key]?.name ?? "Choose file"}</span>
-                </label>
-                {ukSponsorship[key] ? <button type="button" className="uk-sponsorship-remove" disabled={saving} onClick={() => setUkSponsorship((current) => ({ ...current, [key]: null }))} aria-label={`Remove ${label}`}>Remove</button> : null}
-              </div>
-            </div>;
+            </div>;     </div>;
           })}
           <p className="field-hint">Accepted: PDF, JPEG, PNG, WebP, or plain UTF-8 text. Maximum 10 MB per file. Files are validated again by the server.</p>
         </div>
