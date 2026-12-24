@@ -1,4 +1,5 @@
 "use client";
+import { EmailAddress } from "@/components/ui/EmailAddress";
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -456,7 +457,7 @@ function ActivityPanel({
             <div>
               <strong>{humanize(stringValue(row, "actionKey", "eventType") || "Workforce update")}</strong>
               <span>
-                {stringValue(row, "actorEmail", "employeeName") || "Organization activity"}
+                {stringValue(row, "actorEmail") ? <EmailAddress value={stringValue(row, "actorEmail")} /> : stringValue(row, "employeeName") || "Organization activity"}
                 {" · "}
                 {formatDate(stringValue(row, "createdAt", "effectiveAt"), timeZone)}
               </span>
