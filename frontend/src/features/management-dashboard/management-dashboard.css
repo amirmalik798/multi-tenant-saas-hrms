@@ -2061,3 +2061,26 @@
   }
   html { scroll-behavior: auto; }
 }
+
+
+/* Three-column quick navigation when an HR Manager can add workforce members. */
+.workspace-dashboard-quick-nav-actions.has-workforce-action {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 900px;
+}
+
+.workspace-dashboard-quick-link-create .workspace-dashboard-quick-link-icon {
+  color: var(--success);
+  border-color: color-mix(in srgb, var(--success) 22%, var(--border));
+  background: color-mix(in srgb, var(--success) 9%, var(--surface));
+}
+
+.workspace-dashboard-quick-link-create:hover {
+  border-color: color-mix(in srgb, var(--success) 42%, var(--border));
+}
+
+@media (max-width: 560px) {
+  .workspace-dashboard-quick-nav-actions.has-workforce-action {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
