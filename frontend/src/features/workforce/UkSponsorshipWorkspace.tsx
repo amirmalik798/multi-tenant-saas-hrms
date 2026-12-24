@@ -1229,11 +1229,14 @@ export function UkSponsorshipWorkspace() {
                           type="button"
                           className={`uksp-document-status-item ${document ? "is-uploaded" : definition.core ? "is-missing" : "is-optional"}`}
                           key={definition.type}
-                          disabled={!document}
-                          title={document ? `View ${definition.label}` : "No document uploaded"}
+                          title={document ? `View ${definition.label}` : `Manage ${definition.label} evidence`}
                           aria-label={accessibilitySummary}
                           onClick={() => {
-                            if (document) setPreviewDocument({ document, employeeName });
+                            if (document) {
+                              setPreviewDocument({ document, employeeName });
+                            } else {
+                              void openRecord(record);
+                            }
                           }}
                         >
                           <span className="uksp-document-status-copy">
