@@ -10,6 +10,7 @@ export type OrganizationLicenseStatus =
 export type OrganizationLicenseActivationSource =
   | "NONE"
   | "LEGACY_GRACE"
+  | "TRIAL"
   | "PAYMENT";
 
 export type OrganizationLicenseRestrictionReason =
@@ -62,10 +63,12 @@ function toIsoTimestamp(value: Date | string | null): string | null {
 /**
  * Resolve the effective subscription state for one organization.
  *
- * The database clock is authoritative for expiry decisions. An ACTIVE license
- * whose expires_at has passed is returned as effectively EXPIRED even if its
- * stored status has not yet been materialized as EXPIRED. This function is
- * deliberately read-only: it never changes organization or license records.
+ * The database clock is authoritative for expiry decisions. Trial and paid
+ * licenses both use ACTIVE status and remain available until expires_at.
+ * An ACTIVE license whose expires_at has passed is returned as effectively
+ * EXPIRED even if its stored status has not yet been materialized as EXPIRED.
+ * This function is deliberately read-only: it never changes organization or
+ * license records.
  *
  * Returns null when the organization ID is invalid or the organization does
  * not exist. If the organization exists but has no license row, it returns a
