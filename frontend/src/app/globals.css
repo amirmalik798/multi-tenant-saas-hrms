@@ -59,6 +59,17 @@ a { color: inherit; text-decoration: none; }
 
 /* Keep User-Entered And Machine-Readable Values Case-Sensitive. */
 input, textarea, [contenteditable="true"], code, pre, kbd, .font-mono, a[href^="mailto:"], a[href^="tel:"], [data-preserve-case] { text-transform: none; }
+
+/* Email addresses are displayed in lowercase across every workspace and form. */
+input[type="email"],
+input[autocomplete~="email"],
+input[inputmode="email"],
+input[name*="email" i],
+input[id*="email" i],
+input[aria-label*="email" i],
+a[href^="mailto:"] {
+  text-transform: lowercase;
+}
 input::placeholder, textarea::placeholder { text-transform: capitalize; }
 .uppercase { text-transform: capitalize !important; }
 .min-w-0 { min-width: 0; }
