@@ -275,10 +275,12 @@ export function ManagementDashboardShell({
         </div>
 
         <div className="md-dashboard-header-meta">
-          <span className="md-dashboard-scope" title="Data scope is determined by your authenticated role">
-            <span className="md-dashboard-scope-mark" aria-hidden="true" />
-            {scopeLabel ?? defaultScopeLabel(role)}
-          </span>
+          {role !== "ORGANIZATION_ADMIN" ? (
+            <span className="md-dashboard-scope" title="Data scope is determined by your authenticated role">
+              <span className="md-dashboard-scope-mark" aria-hidden="true" />
+              {scopeLabel ?? defaultScopeLabel(role)}
+            </span>
+          ) : null}
           {headerAction ? <div className="md-dashboard-header-action">{headerAction}</div> : null}
         </div>
       </header>
