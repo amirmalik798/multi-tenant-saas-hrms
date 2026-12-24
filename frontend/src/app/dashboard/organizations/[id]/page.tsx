@@ -1,4 +1,5 @@
 "use client";
+import { EmailAddress } from "@/components/ui/EmailAddress";
 
 import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -1751,7 +1752,7 @@ export default function OrganizationDetailsPage() {
                         Contact Email
                       </p>
                       <p className="mt-2 break-all font-medium text-slate-200">
-                        {organization.contact_email || "—"}
+                        {organization.contact_email ? <EmailAddress value={organization.contact_email} /> : "—"}
                       </p>
                     </div>
                     <div className="min-w-0 rounded-lg border border-[#29384b] bg-white/[0.015] p-3.5">
@@ -2041,10 +2042,10 @@ export default function OrganizationDetailsPage() {
                                     />
                                     <div className="min-w-0">
                                   <p className="font-semibold text-[#f8fafc]">
-                                    {account.display_name || account.email}
+                                    {account.display_name || <EmailAddress value={account.email} />}
                                   </p>
                                   <p className="mt-1 break-all text-xs text-slate-300">
-                                    {account.email}
+                                    <EmailAddress value={account.email} />
                                   </p>
                                   {account.employee_code && (
                                     <p className="mt-1 text-[11px] text-slate-300">
@@ -2196,7 +2197,7 @@ export default function OrganizationDetailsPage() {
                               className="group transition-colors duration-200 hover:bg-[#14283e]/45 focus-within:bg-[#14283e]/45"
                             >
                               <td className="px-3 py-4 align-middle whitespace-nowrap font-medium text-[#f8fafc]">
-                                {invitation.email}
+                                <EmailAddress value={invitation.email} />
                               </td>
                               <td className="px-3 py-4 align-middle whitespace-nowrap">
                                 <span
@@ -2417,7 +2418,7 @@ export default function OrganizationDetailsPage() {
               <div className="min-w-0 flex-1">
                 <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-rose-200">Guarded invitation action</p>
                 <h2 id="invitation-revocation-dialog-title" className="mt-1 text-xl font-bold tracking-tight text-white">Revoke invitation?</h2>
-                <p className="mt-1 break-words text-sm font-semibold text-slate-200">{invitationRevocationTarget.email}</p>
+                <p className="mt-1 break-words text-sm font-semibold text-slate-200"><EmailAddress value={invitationRevocationTarget.email} /></p>
               </div>
             </div>
             <p id="invitation-revocation-dialog-description" className="mt-4 text-sm leading-6 text-slate-300">
