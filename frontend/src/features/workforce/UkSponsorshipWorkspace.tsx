@@ -1171,13 +1171,150 @@ export function UkSponsorshipWorkspace() {
         width="wide"
         title={selectedRecord ? selectedRecord.first_name + " " + selectedRecord.last_name : "UK sponsorship record"}
         description={selectedRecord ? selectedRecord.employee_code + " · " + selectedRecord.email : "Manage UK sponsorship metadata and evidence."}
-        onClose={() => { if (!saving && !archivingType) setDrawerOpen(false); }}
-        footer={<><Button variant="secondary" disabled={saving || Boolean(archivingType)} onClick={() => setDrawerOpen(false)}>Close</Button><Button variant="primary" busy={saving} disabled={!canUpdate || detailLoading || Boolean(archivingType)} onClick={() => document.querySelector<HTMLFormElement>("#uk-sponsorship-form")?.requestSubmit()}>Save sponsorship record</Button></>}
+        onClose={() => { if (!saving && !profileSaving && !archivingType) setDrawerOpen(false); }}
+        footer={<>
+          <Button variant="secondary" disabled={saving || profileSaving || Boolean(archivingType)} onClick={() => setDrawerOpen(false)}>Close</Button>
+          {canEditEmployeeProfile ? <Button variant="secondary" busy={profileSaving} disabled={saving || detailLoading || Boolean(archivingType)} onClick={() => document.querySelector<HTMLFormElement>("#uk-sponsorship-profile-form")?.requestSubmit()}>Save employee details</Button> : null}
+          <Button variant="primary" busy={saving} disabled={!canUpdate || detailLoading || profileSaving || Boolean(archivingType)} onClick={() => document.querySelector<HTMLFormElement>("#uk-sponsorship-form")?.requestSubmit()}>Save sponsorship record</Button>
+        </>}
       >
         {detailLoading ? <div className="loading-state">Loading current sponsorship details…</div> : null}
         {drawerError ? <div className="form-error" role="alert" style={{ marginBottom: 12 }}>{drawerError}</div> : null}
         {detail && selectedRecord ? (
-          <form id="uk-sponsorship-form" onSubmit={submitSponsorship}>
+          <>
+            <form id="uk-sponsorship-profile-form" onSubmit={submitEmployeeProfile}>
+              {!canEditEmployeeProfile ? <div className="info-callout" style={{ marginBottom: 14 }}>You have read-only access to employee profile details.</div> : null}
+              {profileError ? <div className="form-error" role="alert" style={{ marginBottom: 14 }}>{profileError}</div> : null}
+
+              <section className="form-section">
+                <h3 className="form-section-title">Personal & employment</h3>
+                <div className="form-grid">
+                  <Field label="Employee code">
+                    <TextInput required maxLength={50} value={profileForm.employee_code} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("employee_code", event.target.value)} placeholder="e.g. EMP-001" />
+                  </Field>
+                  <Field label="Workforce role" hint="The employee's assigned role is managed through the workforce role workflow.">
+                    <SelectInput value={profileForm.workforce_role} disabled>
+                      <option value="EMPLOYEE">Employee</option>
+                      <option value="DEPARTMENT_MANAGER">Department Manager</option>
+                      <option value="HR_MANAGER">HR Manager</option>
+                    </SelectInput>
+                  </Field>
+                  <Field label="First name">
+                    <TextInput required minLength={2} maxLength={100} value={profileForm.first_name} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("first_name", event.target.value)} />
+                  </Field>
+                  <Field label="Last name">
+                    <TextInput required minLength={2} maxLength={100} value={profileForm.last_name} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("last_name", event.target.value)} />
+                  </Field>
+                  <Field label="Job title">
+                    <TextInput required maxLength={100} value={profileForm.designation} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("designation", event.target.value)} placeholder="e.g. Finance Officer" />
+                  </Field>
+                  <Field label="Joining date">
+                    <TextInput required type="date" value={profileForm.joining_date} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("joining_date", event.target.value)} />
+                  </Field>
+                  {profileForm.workforce_role === "EMPLOYEE" ? (
+                    <Field label="Department" hint={departmentOptionsError || "The selected department determines the employee's Department Manager."}>
+                      <SelectInput
+                        value={profileForm.department_id}
+                        disabled={!canEditEmployeeProfile || Boolean(departmentOptionsError) || profileSaving || saving}
+                        onChange={(event) => updateEmployeeProfileField("department_id", event.target.value)}
+                      >
+                        <option value="">No department assigned</option>
+                        {departments.filter((department) => department.status !== "INACTIVE" || department.id === profileForm.department_id).map((department) => (
+                          <option key={department.id} value={department.id}>{department.name}{department.status === "INACTIVE" ? " · Inactive" : ""}</option>
+                        ))}
+                      </SelectInput>
+                    </Field>
+                  ) : null}
+                  {profileForm.workforce_role === "HR_MANAGER" ? (
+                    <Field label="Reporting manager" hint="Automatically assigned to the Organization Admin account.">
+                      <SelectInput value="ORGANIZATION_ADMIN" disabled>
+                        <option value="ORGANIZATION_ADMIN">Organization Admin · Automatically selected</option>
+                      </SelectInput>
+                    </Field>
+                  ) : profileForm.workforce_role === "DEPARTMENT_MANAGER" ? (
+                    <Field label="Reporting manager" hint={user.role === "HR_MANAGER" ? "This Department Manager reports to your HR Manager account." : managerOptionsError || "Select an active HR Manager."}>
+                      <SelectInput
+                        value={profileForm.manager_id}
+                        disabled={!canEditEmployeeProfile || user.role === "HR_MANAGER" || Boolean(managerOptionsError) || (user.role === "ORGANIZATION_ADMIN" && managerOptions.length === 0) || profileSaving || saving}
+                        onChange={(event) => updateEmployeeProfileField("manager_id", event.target.value)}
+                      >
+                        <option value="">Select active HR Manager</option>
+                        {managerOptions.map((manager) => (
+                          <option key={manager.id} value={manager.id}>
+                            {manager.first_name} {manager.last_name} · {manager.employee_code}{manager.is_primary_hr_manager ? " · Primary HR Manager" : ""}
+                          </option>
+                        ))}
+                        {user.role === "HR_MANAGER" && profileForm.manager_id && !managerOptions.some((manager) => manager.id === profileForm.manager_id) ? (
+                          <option value={profileForm.manager_id}>{reportingHrManagerName || "Assigned HR Manager"} · Current</option>
+                        ) : null}
+                      </SelectInput>
+                    </Field>
+                  ) : (
+                    <Field label="Reporting manager" hint={selectedDepartmentManagerName ? "Automatically assigned from the selected department." : "Select a department with an assigned Department Manager."}>
+                      <SelectInput value={selectedDepartmentManagerId} disabled>
+                        {selectedDepartmentManagerId
+                          ? <option value={selectedDepartmentManagerId}>{selectedDepartmentManagerName || "Assigned Department Manager"}</option>
+                          : <option value="">Select department first</option>}
+                      </SelectInput>
+                    </Field>
+                  )}
+                </div>
+              </section>
+
+              <section className="form-section">
+                <h3 className="form-section-title">Contact details</h3>
+                <div className="form-grid">
+                  <Field label="Work email">
+                    <TextInput type="email" required maxLength={254} value={profileForm.email} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("email", event.target.value)} placeholder="person@company.com" />
+                  </Field>
+                  <div className="field">
+                    <label className="field-label" htmlFor="uksp-profile-country">Country</label>
+                    <CountrySelect
+                      id="uksp-profile-country"
+                      value={profileForm.country}
+                      onChange={(value) => updateEmployeeProfileField("country", value)}
+                      required
+                      disabled={!canEditEmployeeProfile || profileSaving || saving}
+                      className="text-input"
+                      placeholder="Search country, code or calling code…"
+                    />
+                  </div>
+                  <div className="field">
+                    <label className="field-label" htmlFor="uksp-profile-city">City</label>
+                    <CitySelect
+                      id="uksp-profile-city"
+                      countryCode={countryOption(profileForm.country)?.code ?? null}
+                      countryName={countryOption(profileForm.country)?.name ?? ""}
+                      value={profileForm.city}
+                      onChange={(value) => updateEmployeeProfileField("city", value)}
+                      required
+                      disabled={!canEditEmployeeProfile || profileSaving || saving}
+                    />
+                  </div>
+                  <Field label="Phone number" hint="The country calling code is added automatically. An international prefix entered here also detects the country.">
+                    <TextInput type="tel" inputMode="tel" autoComplete="tel" required maxLength={50} value={profileForm.phone} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("phone", event.target.value)} placeholder="e.g. +44 7700 900000" />
+                  </Field>
+                </div>
+              </section>
+
+              <section className="form-section">
+                <h3 className="form-section-title">Emergency contact <span style={{ marginLeft: 5, color: "var(--muted)", fontWeight: 400, fontSize: 10 }}>(optional)</span></h3>
+                <div className="form-grid">
+                  <Field label="Contact name">
+                    <TextInput value={profileForm.emergency_contact_name} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("emergency_contact_name", event.target.value)} />
+                  </Field>
+                  <Field label="Relationship">
+                    <TextInput value={profileForm.emergency_contact_relationship} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("emergency_contact_relationship", event.target.value)} />
+                  </Field>
+                  <Field label="Contact phone">
+                    <TextInput type="tel" value={profileForm.emergency_contact_phone} disabled={!canEditEmployeeProfile || profileSaving || saving} onChange={(event) => updateEmployeeProfileField("emergency_contact_phone", event.target.value)} />
+                  </Field>
+                </div>
+                <p className="form-section-description">Provide both a contact name and phone number, or leave all emergency contact fields blank. Relationship is optional.</p>
+              </section>
+            </form>
+
+            <form id="uk-sponsorship-form" onSubmit={submitSponsorship}>
             {!canUpdate ? <div className="info-callout" style={{ marginBottom: 14 }}>You have read-only access to this sponsorship record.</div> : null}
             <div className="form-grid">
               <Field label="Nationality" hint="Required for a sponsorship record.">
@@ -1264,6 +1401,7 @@ export function UkSponsorshipWorkspace() {
             {primaryExpiry ? <div className="info-callout" style={{ marginTop: 14 }}><SponsorshipIcon name="calendar-clock" size={15} /> Nearest expiry: {primaryExpiry.label} · {displayDate(primaryExpiry.date)}.</div> : null}
             <div className="info-callout" style={{ marginTop: 14 }}><SponsorshipIcon name="check-circle" size={15} /> Expiry states are operational reminders, not a legal assessment of immigration or right-to-work status.</div>
           </form>
+          </>
         ) : null}
       </Drawer>
 
