@@ -699,6 +699,16 @@ export function UkSponsorshipWorkspace() {
     };
     setDetail(sponsorship);
     setNationality(sponsorship.nationality ?? "");
+    setProfileError("");
+    if (sponsorship.employee_profile) {
+      const nextProfileForm = toEmployeeProfileForm(sponsorship.employee_profile);
+      setProfileForm(nextProfileForm);
+      setSelectedRecord((current) => current && current.id === employeeId
+        ? { ...current, ...sponsorship.employee_profile }
+        : current);
+    } else {
+      setProfileForm(blankEmployeeProfileForm());
+    }
     const initialDocumentExpiryDates = Object.fromEntries(
       sponsorship.documents
         .filter((document) => document.effective_to)
@@ -738,7 +748,9 @@ export function UkSponsorshipWorkspace() {
     setDetail(null);
     setDrawerError("");
     setDetailLoading(true);
+    setProfileError("");
     setFiles(EMPTY_FILES);
+    setProfileForm(blankEmployeeProfileForm());
     try {
       await loadDetail(record.id, nextRequestId);
     } catch (caught) {
