@@ -22,6 +22,12 @@ type Response = { status?: string; settings?: Partial<Settings>; organization?: 
 const defaultSettings: Settings = { timeZone: "Africa/Kigali", locale: "en-RW", currencyCode: "RWF", dateFormat: "DD/MM/YYYY", weekStartsOn: 1, workingDays: [1,2,3,4,5], countryCode: "RW", legalEntityName: "", legalEntityCountryCode: "RW" };
 const days = [{ value: 1, label: "Monday" },{ value: 2, label: "Tuesday" },{ value: 3, label: "Wednesday" },{ value: 4, label: "Thursday" },{ value: 5, label: "Friday" },{ value: 6, label: "Saturday" },{ value: 7, label: "Sunday" }];
 
+function settingString(value: unknown, fallback: string): string {
+  // PostgreSQL nullable settings may be returned as null. Keep missing fields
+  // on their defaults, but represent explicit nulls as empty editable values.
+  return typeof value === "string" ? value : value === null ? "" : fallback;
+}
+
 export function OrganizationSettingsWorkspace() {
   const { user, setupCompleted, refreshSession, timeZone } = useWorkspace();
   const searchParams = useSearchParams();
@@ -42,7 +48,27 @@ export function OrganizationSettingsWorkspace() {
     try {
       const result = await apiRequest<Response>("/org/settings");
       if (silent && dirtyRef.current) return;
-      setSettings({ ...defaultSettings, ...(result.settings ?? {}), workingDays: Array.isArray(result.settings?.workingDays) ? result.settings.workingDays : defaultSettings.workingDays, legalEntityName: result.settings?.legalEntityName ?? "", legalEntityCountryCode: result.settings?.legalEntityCountryCode ?? result.settings?.countryCode ?? "RW" });
+      const responseSettings = result.settings ?? {};
+      setSettings({
+        ...defaultSettings,
+        ...responseSettings,
+        timeZone: settingString(responseSettings.timeZone, defaultSettings.timeZone),
+        locale: settingString(responseSettings.locale, defaultSettings.locale),
+        currencyCode: settingString(responseSettings.currencyCode, defaultSettings.currencyCode),
+        dateFormat: settingString(responseSettings.dateFormat, defaultSettings.dateFormat),
+        countryCode: settingString(responseSettings.countryCode, defaultSettings.countryCode),
+        weekStartsOn: typeof responseSettings.weekStartsOn === "number"
+          ? responseSettings.weekStartsOn
+          : defaultSettings.weekStartsOn,
+        workingDays: Array.isArray(responseSettings.workingDays)
+          ? responseSettings.workingDays
+          : defaultSettings.workingDays,
+        legalEntityName: settingString(responseSettings.legalEntityName, ""),
+        legalEntityCountryCode: settingString(
+          responseSettings.legalEntityCountryCode ?? responseSettings.countryCode,
+          defaultSettings.legalEntityCountryCode,
+        ),
+      });
       setOrganization({ name: result.organization?.name ?? user.organizationName, slug: result.organization?.slug ?? "", contactEmail: result.organization?.contactEmail ?? "", contactPhone: result.organization?.contactPhone ?? "", address: result.organization?.address ?? "", country: result.organization?.country ?? "" });
       setDirty(false); dirtyRef.current = false;
       setSettingsLoaded(true);
