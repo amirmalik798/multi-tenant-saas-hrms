@@ -1490,21 +1490,7 @@ export function UkSponsorshipWorkspace() {
                       </div>
                       {existing ? <StatusPill label={"Version " + existing.version_number + " on file"} tone="success" /> : <StatusPill label="No current file" tone="muted" />}
                     </div>
-                    <Field
-                      label="Document expiry date"
-                      hint="Optional. Leave blank if this document has no expiry date."
-                    >
-                      <TextInput
-                        type="date"
-                        value={documentExpiryDates[definition.type] ?? ""}
-                        disabled={!canUpdate || saving || Boolean(archivingType)}
-                        onChange={(event) => {
-                          const nextValue = event.target.value;
-                          setDocumentExpiryDates((current) => ({ ...current, [definition.type]: nextValue }));
-                        }}
-                      />
-                    </Field>
-                    <div className="form-grid" style={{ marginTop: 10 }}>
+                    <div className="form-grid uksp-record-document-metadata" style={{ marginTop: 10 }}>
                       <Field label={definition.type === "UK_PASSPORT" ? "Passport number" : definition.type === "UK_VISA" ? "Visa number" : definition.type === "UK_CERTIFICATE_OF_SPONSORSHIP" ? "CoS reference number" : "Document number"}>
                         <TextInput
                           value={documentMetadata[definition.type]?.documentNumber ?? ""}
@@ -1514,9 +1500,25 @@ export function UkSponsorshipWorkspace() {
                           onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], documentNumber: event.target.value } }))}
                         />
                       </Field>
-                      <Field label="Issue date">
-                        <TextInput type="date" value={documentMetadata[definition.type]?.issueDate ?? ""} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], issueDate: event.target.value } }))} />
-                      </Field>
+                      <div className="uk-sponsorship-document-date-row">
+                        <Field label="Issue date">
+                          <TextInput type="date" value={documentMetadata[definition.type]?.issueDate ?? ""} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], issueDate: event.target.value } }))} />
+                        </Field>
+                        <Field
+                          label="Expiry date"
+                          hint="Optional. Leave blank if this document has no expiry date."
+                        >
+                          <TextInput
+                            type="date"
+                            value={documentExpiryDates[definition.type] ?? ""}
+                            disabled={!canUpdate || saving || Boolean(archivingType)}
+                            onChange={(event) => {
+                              const nextValue = event.target.value;
+                              setDocumentExpiryDates((current) => ({ ...current, [definition.type]: nextValue }));
+                            }}
+                          />
+                        </Field>
+                      </div>
                       <Field label="Issuing authority">
                         <TextInput value={documentMetadata[definition.type]?.issuingAuthority ?? ""} maxLength={160} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], issuingAuthority: event.target.value } }))} />
                       </Field>
