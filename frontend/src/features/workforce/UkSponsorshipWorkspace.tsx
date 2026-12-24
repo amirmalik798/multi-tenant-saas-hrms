@@ -185,8 +185,8 @@ type EmployeeProfileData = {
   last_name: string;
   email: string;
   phone: string | null;
-  country: string;
-  city: string;
+  country: string | null;
+  city: string | null;
   designation: string;
   joining_date: string | null;
   workforce_role: string;
@@ -557,8 +557,9 @@ export function UkSponsorshipWorkspace() {
       (user.permissions.includes("employee.view") || user.permissions.includes("employee.update")));
 
   const selectedDepartment = departments.find((department) => department.id === profileForm.department_id) ?? null;
-  const selectedDepartmentManagerId = selectedDepartment?.manager_id ??
-    (profileForm.workforce_role === "EMPLOYEE" ? profileForm.manager_id : "");
+  const selectedDepartmentManagerId = profileForm.workforce_role === "EMPLOYEE"
+    ? (selectedDepartment ? selectedDepartment.manager_id ?? "" : profileForm.manager_id)
+    : "";
   const selectedDepartmentManagerName = selectedDepartment?.manager_name ??
     (selectedDepartmentManagerId && selectedRecord?.manager_id === selectedDepartmentManagerId
       ? selectedRecord.manager_name
@@ -1219,6 +1220,9 @@ export function UkSponsorshipWorkspace() {
                         onChange={(event) => updateEmployeeProfileField("department_id", event.target.value)}
                       >
                         <option value="">No department assigned</option>
+                        {profileForm.department_id && !departments.some((department) => department.id === profileForm.department_id) ? (
+                          <option value={profileForm.department_id}>{selectedRecord.department_name || "Current department"}</option>
+                        ) : null}
                         {departments.filter((department) => department.status !== "INACTIVE" || department.id === profileForm.department_id).map((department) => (
                           <option key={department.id} value={department.id}>{department.name}{department.status === "INACTIVE" ? " · Inactive" : ""}</option>
                         ))}
