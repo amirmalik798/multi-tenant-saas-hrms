@@ -1,4 +1,5 @@
 "use client";
+import { EmailAddress } from "@/components/ui/EmailAddress";
 
 import { normalizeEmailFields } from "@/lib/api-client";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -548,7 +549,7 @@ export default function AuditLogsPage() {
               <SuperAdminThemeToggle />
               <div className="flex items-center gap-3" aria-label="Signed in as Super Admin">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#75c7ff]/20 bg-gradient-to-br from-[#1c3854] to-[#142033] text-sm font-bold tracking-wide text-[#d8efff] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">SA</div>
-                <div className="hidden min-w-0 sm:block"><p className="text-sm font-semibold leading-5 text-[#f8fafc]">Super Admin</p><p className="max-w-[190px] truncate text-xs leading-5 text-slate-400">{user.email || "Platform Administrator"}</p></div>
+                <div className="hidden min-w-0 sm:block"><p className="text-sm font-semibold leading-5 text-[#f8fafc]">Super Admin</p><p className="max-w-[190px] truncate text-xs leading-5 text-slate-400">{user.email ? <EmailAddress value={user.email} /> : "Platform Administrator"}</p></div>
               </div>
               <button type="button" onClick={() => void handleLogout()} disabled={loggingOut} className="ml-1 inline-flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-[#182232]/90 px-3 text-xs font-semibold text-slate-200 transition hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm">
                 <Icon name="logout" size={14} />{loggingOut ? "Logging out…" : "Logout"}
@@ -708,7 +709,7 @@ export default function AuditLogsPage() {
                             <p className="mt-1.5 text-[10px] leading-4 text-slate-500">{log.targetType ? formatAction(log.targetType) : "Unknown target type"}</p>
                           </td>
                           <td className="px-3 py-3 align-top">
-                            <p className="break-words text-xs font-semibold leading-5 text-white" title={log.actorEmail}>{log.actorEmail || "Unknown actor"}</p>
+                            <p className="break-words text-xs font-semibold leading-5 text-white" title={log.actorEmail}>{log.actorEmail ? <EmailAddress value={log.actorEmail} /> : "Unknown actor"}</p>
                             <p className="mt-1 max-w-full truncate font-mono text-[10px] leading-4 text-slate-500" title={log.actorUserId || undefined}>{log.actorUserId || "System / unavailable ID"}</p>
                           </td>
                           <td className="px-3 py-3 align-top">
