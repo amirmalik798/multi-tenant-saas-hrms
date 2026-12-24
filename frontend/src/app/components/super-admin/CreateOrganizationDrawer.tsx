@@ -1,5 +1,7 @@
 "use client";
 
+
+import { normalizeEmailFields } from "@/lib/api-client";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CountrySelect, replacePhoneCountryCode } from "../workforce/CountryPhoneFields";
@@ -222,7 +224,7 @@ export function CreateOrganizationDrawer({ open, onClose, onCreated }: CreateOrg
       // This prevents blind retries from creating duplicate organization records.
       if (!organizationId && uncertainCreationSlug) {
         const verificationResponse = await fetch("/api/backend/organizations", { cache: "no-store" });
-        const verificationData = (await verificationResponse.json().catch(() => ({}))) as {
+        const verificationData = (normalizeEmailFields(await verificationResponse.json().catch(() => ({})))) as {
           message?: string;
           organizations?: Array<{ id?: string; name?: string; slug?: string }>;
         };
@@ -262,7 +264,7 @@ export function CreateOrganizationDrawer({ open, onClose, onCreated }: CreateOrg
             country: organizationCountry.trim(),
           }),
         });
-        const data = (await response.json().catch(() => ({}))) as {
+        const data = (normalizeEmailFields(await response.json().catch(() => ({})))) as {
           message?: string;
           organization?: { id?: string; name?: string };
         };
@@ -301,7 +303,7 @@ export function CreateOrganizationDrawer({ open, onClose, onCreated }: CreateOrg
           adminCity: adminCity.trim(),
         }),
       });
-      const invitationData = (await invitationResponse.json().catch(() => ({}))) as {
+      const invitationData = (normalizeEmailFields(await invitationResponse.json().catch(() => ({})))) as {
         message?: string;
         emailSent?: boolean;
       };
