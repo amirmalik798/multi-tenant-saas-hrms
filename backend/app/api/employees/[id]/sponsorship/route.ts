@@ -64,6 +64,12 @@ export async function GET(_request: Request, context: RouteContext) {
     return jsonResponse({ message: "Invalid employee ID." }, 400);
   }
 
+  // Match the employee directory's profile-read permission. Sponsorship-only
+  // access must not grant access to employee profile or emergency-contact data.
+  const canViewEmployeeProfile =
+    actor.kind === "ORGANIZATION_ADMIN" ||
+    (actor.roleName === "HR_MANAGER" && hasTenantPermission(actor, "employee.view"));
+
   try {
     const result = await pool.query(
       `SELECT
@@ -175,7 +181,7 @@ export async function GET(_request: Request, context: RouteContext) {
 
     return jsonResponse({
       sponsorship: {
-        employee_profile: {
+        employee_profile: canViewEmployeeProfile ? {
           employee_code: first.employee_code,
           first_name: first.first_name,
           last_name: first.last_name,
@@ -193,7 +199,7 @@ export async function GET(_request: Request, context: RouteContext) {
           emergency_contact_name: first.emergency_contact_name,
           emergency_contact_relationship: first.emergency_contact_relationship,
           emergency_contact_phone: first.emergency_contact_phone,
-        },
+        } : null,
         nationality: first.nationality,
         passport_expiry_date: passportExpiryDate,
         visa_expiry_date: visaExpiryDate,
