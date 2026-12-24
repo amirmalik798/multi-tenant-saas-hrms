@@ -104,6 +104,8 @@ function sponsorshipDocumentCount(value: UkSponsorshipForm): number {
 
 interface DepartmentOption { id: string; name: string; status?: string; manager_id?: string | null; manager_name?: string | null; manager_eligible?: boolean }
 interface DirectoryResponse { employees?: Employee[]; pagination?: { page?: number; total?: number; totalPages?: number }; message?: string }
+type EmployeeSortBy = "name" | "employee_code" | "department" | "designation" | "workforce_role" | "employment_status" | "joining_date" | "created_at";
+type SortOrder = "asc" | "desc";
 interface EmployeeForm {
   employee_code: string; first_name: string; last_name: string; email: string; phone: string;
   country: string; city: string; designation: string; joining_date: string; workforce_role: string;
@@ -141,6 +143,8 @@ export function WorkforceWorkspace() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [departmentFilter, setDepartmentFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<EmployeeSortBy>("name");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
   const [queryFiltersReady, setQueryFiltersReady] = useState(false);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -164,7 +168,7 @@ export function WorkforceWorkspace() {
     const requestId = ++listRequestRef.current;
     if (!silent) setLoading(true); setError(""); setListError("");
     try {
-      const params = new URLSearchParams({ page: String(page), limit: "50", sortBy: "name", sortOrder: "asc" });
+      const params = new URLSearchParams({ page: String(page), limit: "50", sortBy, sortOrder });
       if (search.trim()) params.set("q", search.trim());
       if (statusFilter !== "ALL") params.set("status", statusFilter);
       if (departmentFilter !== "ALL") departmentFilter === "UNASSIGNED" ? params.set("unassigned", "true") : params.set("departmentId", departmentFilter);
@@ -184,7 +188,7 @@ export function WorkforceWorkspace() {
         setListError(message);
       }
     } finally { if (!silent && requestId === listRequestRef.current) setLoading(false); }
-  }, [page, search, statusFilter, departmentFilter]);
+  }, [page, search, statusFilter, departmentFilter, sortBy, sortOrder]);
 
   useEffect(() => {
     const query = new URLSearchParams(window.location.search);
@@ -308,6 +312,20 @@ export function WorkforceWorkspace() {
         <div className="toolbar-left"><label className="search-field"><Search size={15} /><input aria-label="Search workforce" placeholder="Search name, code, email, role…" value={search} onChange={(event) => { setSearch(event.target.value); setPage(1); }} /><kbd style={{ color: "var(--subtle)", fontSize: 9 }}>⌕</kbd></label>
           <select className="filter-select" aria-label="Filter by employment status" value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setPage(1); }}><option value="ALL">All statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option><option value="FORMER">Former</option></select>
           {user.role !== "DEPARTMENT_MANAGER" ? <select className="filter-select" aria-label="Filter by department" value={departmentFilter} onChange={(event) => { setDepartmentFilter(event.target.value); setPage(1); }}><option value="ALL">All departments</option><option value="UNASSIGNED">Unassigned</option>{departments.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select> : null}
+          <select className="filter-select" aria-label="Sort workforce by" value={sortBy} onChange={(event) => { setSortBy(event.target.value as EmployeeSortBy); setPage(1); }}>
+            <option value="name">Sort: Employee name</option>
+            <option value="employee_code">Sort: Employee code</option>
+            <option value="department">Sort: Department</option>
+            <option value="designation">Sort: Job title</option>
+            <option value="workforce_role">Sort: Workforce role</option>
+            <option value="employment_status">Sort: Employment status</option>
+            <option value="joining_date">Sort: Joining date</option>
+            <option value="created_at">Sort: Date added</option>
+          </select>
+          <select className="filter-select" aria-label="Workforce sort direction" value={sortOrder} onChange={(event) => { setSortOrder(event.target.value as SortOrder); setPage(1); }}>
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
         </div>
         <div className="toolbar-right"><span style={{ color: "var(--muted)", fontSize: 11 }}>{loading ? "Loading…" : `${total} people`}</span></div>
       </div>
