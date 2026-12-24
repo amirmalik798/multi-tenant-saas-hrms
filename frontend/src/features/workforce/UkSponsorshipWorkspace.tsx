@@ -292,6 +292,8 @@ function toEmployeeProfileForm(profile: EmployeeProfileData): EmployeeProfileFor
 }
 
 type FilterKey = "ALL" | "COMPLETE" | "EXPIRING" | "EXPIRED" | "MISSING";
+type SponsorshipSortBy = "name" | "employee_code" | "department" | "designation" | "workforce_role" | "employment_status" | "joining_date" | "compliance_status" | "nearest_expiry" | "updated_at";
+type SortDirection = "asc" | "desc";
 
 type ReminderRunResult = {
   documentsInWindow: number;
@@ -451,6 +453,39 @@ function documentExpiryDate(record: SponsorshipRecord, type: DocumentType): stri
   return null;
 }
 
+function sponsorshipSortValue(record: SponsorshipRecord, sortBy: SponsorshipSortBy, today: string): string | null {
+  switch (sortBy) {
+    case "name":
+      return [record.first_name, record.last_name].filter(Boolean).join(" ").trim() || null;
+    case "employee_code":
+      return record.employee_code || null;
+    case "department":
+      return record.department_name || null;
+    case "designation":
+      return record.designation || null;
+    case "workforce_role":
+      return record.workforce_role ? roleLabel(record.workforce_role) : null;
+    case "employment_status":
+      return record.employment_status || null;
+    case "joining_date":
+      return record.joining_date?.slice(0, 10) || null;
+    case "compliance_status": {
+      const status = getRecordStatus(record, today).label;
+      const priority: Record<string, string> = {
+        "Expired": "1",
+        "Expiring soon": "2",
+        "Incomplete": "3",
+        "Complete": "4",
+      };
+      return priority[status] ?? "9";
+    }
+    case "nearest_expiry":
+      return earliestExpiry(record, today)?.date ?? null;
+    case "updated_at":
+      return record.sponsorship_updated_at?.slice(0, 19) ?? null;
+  }
+}
+
 function documentNumberValue(record: SponsorshipRecord, type: DocumentType): string | null {
   const document = record.documents.find((item) => item.type === type);
   const value = document?.document_number ??
@@ -520,6 +555,8 @@ export function UkSponsorshipWorkspace() {
   const [noticeIsError, setNoticeIsError] = useState(false);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<FilterKey>("ALL");
+  const [sortBy, setSortBy] = useState<SponsorshipSortBy>("name");
+  const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
   const [selectedRecord, setSelectedRecord] = useState<SponsorshipRecord | null>(null);
   const [detail, setDetail] = useState<SponsorshipDetail | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -697,6 +734,28 @@ export function UkSponsorshipWorkspace() {
       return true;
     });
   }, [records, search, filter, today]);
+
+  const sortedRecords = useMemo(() => {
+    const compareNullable = (left: string | null, right: string | null): number => {
+      // Keep missing values at the bottom in either direction.
+      if (left === null && right === null) return 0;
+      if (left === null) return 1;
+      if (right === null) return -1;
+      const comparison = left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" });
+      return sortDirection === "asc" ? comparison : -comparison;
+    };
+
+    return [...filteredRecords].sort((left, right) => {
+      const primary = compareNullable(
+        sponsorshipSortValue(left, sortBy, today),
+        sponsorshipSortValue(right, sortBy, today),
+      );
+      if (primary !== 0) return primary;
+      const nameTieBreak = [left.first_name, left.last_name].filter(Boolean).join(" ")
+        .localeCompare([right.first_name, right.last_name].filter(Boolean).join(" "), undefined, { sensitivity: "base" });
+      return nameTieBreak || left.employee_code.localeCompare(right.employee_code, undefined, { numeric: true }) || left.id.localeCompare(right.id);
+    });
+  }, [filteredRecords, sortBy, sortDirection, today]);
 
   const summary = useMemo(() => {
     const counts = { total: records.length, complete: 0, review: 0, expiring: 0, expired: 0 };
@@ -1045,6 +1104,28 @@ export function UkSponsorshipWorkspace() {
               <option value="MISSING">Needs attention</option>
             </select>
           </label>
+          <label className="uksp-directory-filter">
+            <span>Sort by</span>
+            <select aria-label="Sort sponsorship records by" value={sortBy} onChange={(event) => setSortBy(event.target.value as SponsorshipSortBy)}>
+              <option value="name">Employee name</option>
+              <option value="employee_code">Employee code</option>
+              <option value="department">Department</option>
+              <option value="designation">Job title</option>
+              <option value="workforce_role">Workforce role</option>
+              <option value="employment_status">Employment status</option>
+              <option value="joining_date">Joining date</option>
+              <option value="compliance_status">Compliance priority</option>
+              <option value="nearest_expiry">Nearest document expiry</option>
+              <option value="updated_at">Last updated</option>
+            </select>
+          </label>
+          <label className="uksp-directory-filter">
+            <span>Order</span>
+            <select aria-label="Sponsorship sort direction" value={sortDirection} onChange={(event) => setSortDirection(event.target.value as SortDirection)}>
+              <option value="asc">Ascending</option>
+              <option value="desc">Descending</option>
+            </select>
+          </label>
           <span className="uksp-directory-count">{loading ? "Refreshing records…" : `Showing ${filteredRecords.length} of ${records.length}`}</span>
         </div>
 
@@ -1057,7 +1138,7 @@ export function UkSponsorshipWorkspace() {
         ) : null}
 
         <div className="uksp-employee-list">
-          {filteredRecords.map((record) => {
+          {sortedRecords.map((record) => {
             const recordStatus = getRecordStatus(record, today);
             const existingTypes = new Set(record.documents.map((document) => document.type));
             const requiredDocuments = DOCUMENT_FIELDS.filter((document) => document.core);
