@@ -33,7 +33,7 @@ type OrganizationLicense = {
   organizationId: string;
   licenseExists: boolean;
   status: "NOT_ACTIVATED" | "ACTIVE" | "EXPIRED";
-  activationSource: "NONE" | "LEGACY_GRACE" | "PAYMENT" | null;
+  activationSource: "NONE" | "LEGACY_GRACE" | "TRIAL" | "PAYMENT" | null;
   startsAt: string | null;
   expiresAt: string | null;
   remainingDays: number | null;
@@ -2785,7 +2785,7 @@ export default function OrganizationsPage() {
                         </div>
                         <div className="sm:col-span-2">
                           <dt className="text-xs text-slate-300">Activation source</dt>
-                          <dd className="mt-1 text-sm font-medium text-slate-200">{organizationLicense.activationSource === "PAYMENT" ? "Payment" : organizationLicense.activationSource === "LEGACY_GRACE" ? "Legacy grace" : organizationLicense.activationSource === "NONE" ? "None" : "—"}</dd>
+                          <dd className="mt-1 text-sm font-medium text-slate-200">{organizationLicense.activationSource === "TRIAL" ? "90-day free trial" : organizationLicense.activationSource === "PAYMENT" ? "Payment" : organizationLicense.activationSource === "LEGACY_GRACE" ? "Legacy grace" : organizationLicense.activationSource === "NONE" ? "None" : "—"}</dd>
                         </div>
                       </dl>
                     ) : (
