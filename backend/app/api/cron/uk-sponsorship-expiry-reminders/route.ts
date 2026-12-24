@@ -227,7 +227,17 @@ async function getExpiringDocuments(organizationId: string | null): Promise<Expi
          'UK_RIGHT_TO_WORK',
          'UK_JOB_CONTRACT'
        )
-         AND COALESCE(metadata.document_metadata ->> 'expiryDate', '') ~ '^\\d{4}-\\d{2}-\\d{2}     SELECT
+         AND COALESCE(metadata.document_metadata ->> 'expiryDate', '') ~ '^\\d{4}-\\d{2}-\\d{2}$'
+         AND LOWER(BTRIM(e.country)) IN ('united kingdom', 'uk', 'gb')
+     ),
+     all_document_expiries AS (
+       SELECT * FROM passport_visa_expiries
+       UNION
+       SELECT * FROM other_document_expiries
+       UNION
+       SELECT * FROM metadata_document_expiries
+     )
+     SELECT
        e.organization_id::text AS organization_id,
        oc.organization_name,
        e.id::text AS employee_id,
