@@ -714,7 +714,7 @@ export default function OrganizationAdminsPage() {
         method: "POST",
       });
 
-      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as {
+      const data = (normalizeEmailFields(await response.json().catch(() => ({})))) as {
         message?: string;
       };
 
@@ -801,7 +801,7 @@ export default function OrganizationAdminsPage() {
           adminCity: replacementAdminCity.trim(),
         }),
       });
-      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as { message?: string; emailSent?: boolean };
+      const data = (normalizeEmailFields(await response.json().catch(() => ({})))) as { message?: string; emailSent?: boolean };
       if (response.status === 401) {
         router.replace("/");
         return;
@@ -885,7 +885,7 @@ export default function OrganizationAdminsPage() {
         },
       );
 
-      const data = (normalizeEmailFields(await response.json()).catch(() => ({}))) as {
+      const data = (normalizeEmailFields(await response.json().catch(() => ({})))) as {
         message?: string;
       };
 
