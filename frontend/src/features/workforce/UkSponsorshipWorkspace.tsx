@@ -255,7 +255,7 @@ const blankEmployeeProfileForm = (): EmployeeProfileForm => ({
 function detectCountryFromPhone(phone: string, preferredCountry?: string): string | null {
   const value = phone.trim();
   if (!value.startsWith("+")) return null;
-  const digits = value.replace(/\\D/g, "");
+  const digits = value.replace(/\D/g, "");
   if (!digits) return null;
 
   const matches = COUNTRY_OPTIONS
@@ -556,6 +556,51 @@ export function UkSponsorshipWorkspace() {
     (user.role === "HR_MANAGER" &&
       (user.permissions.includes("employee.view") || user.permissions.includes("employee.update")));
 
+  const selectedDepartment = departments.find((department) => department.id === profileForm.department_id) ?? null;
+  const selectedDepartmentManagerId = selectedDepartment?.manager_id ??
+    (profileForm.workforce_role === "EMPLOYEE" ? profileForm.manager_id : "");
+  const selectedDepartmentManagerName = selectedDepartment?.manager_name ??
+    (selectedDepartmentManagerId && selectedRecord?.manager_id === selectedDepartmentManagerId
+      ? selectedRecord.manager_name
+      : "") ??
+    "";
+  const selectedReportingHrManager = managerOptions.find((manager) => manager.id === profileForm.manager_id);
+  const reportingHrManagerName = selectedReportingHrManager
+    ? `${selectedReportingHrManager.first_name} ${selectedReportingHrManager.last_name}`.trim()
+    : selectedRecord?.manager_id === profileForm.manager_id
+      ? selectedRecord.manager_name ?? ""
+      : "";
+
+  const updateEmployeeProfileField = (key: keyof EmployeeProfileForm, value: string) => setProfileForm((current) => {
+    if (key === "country") {
+      return {
+        ...current,
+        country: value,
+        city: current.country === value ? current.city : "",
+        phone: replacePhoneCountryCode(current.phone, current.country, value),
+      };
+    }
+    if (key === "phone") {
+      const detectedCountry = detectCountryFromPhone(value, current.country);
+      const nextCountry = detectedCountry ?? current.country;
+      return {
+        ...current,
+        phone: value,
+        country: nextCountry,
+        city: nextCountry === current.country ? current.city : "",
+      };
+    }
+    if (key === "department_id") {
+      const department = departments.find((item) => item.id === value);
+      return {
+        ...current,
+        department_id: value,
+        manager_id: current.workforce_role === "EMPLOYEE" ? department?.manager_id ?? "" : current.manager_id,
+      };
+    }
+    return { ...current, [key]: value };
+  });
+
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     setError("");
@@ -759,6 +804,62 @@ export function UkSponsorshipWorkspace() {
       }
     } finally {
       if (nextRequestId === requestId.current) setDetailLoading(false);
+    }
+  }
+
+  async function submitEmployeeProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedRecord || profileSaving || !canEditEmployeeProfile) return;
+
+    if (!profileForm.employee_code.trim() || !profileForm.first_name.trim() ||
+      !profileForm.last_name.trim() || !profileForm.email.trim() ||
+      !profileForm.phone.trim() || !profileForm.country.trim() ||
+      !profileForm.city.trim() || !profileForm.designation.trim() ||
+      !profileForm.joining_date) {
+      setProfileError("Complete all required employee, employment and contact fields before saving.");
+      return;
+    }
+    if (isCallingCodeOnly(profileForm.phone, profileForm.country)) {
+      setProfileError("Enter the complete phone number after the country calling code.");
+      return;
+    }
+    const emergencyName = profileForm.emergency_contact_name.trim();
+    const emergencyPhone = profileForm.emergency_contact_phone.trim();
+    if ((emergencyName || emergencyPhone || profileForm.emergency_contact_relationship.trim()) &&
+      (!emergencyName || !emergencyPhone)) {
+      setProfileError("Provide both an emergency contact name and phone number, or leave all emergency contact fields blank.");
+      return;
+    }
+
+    setProfileSaving(true);
+    setProfileError("");
+    try {
+      await apiRequest("/employees/" + encodeURIComponent(selectedRecord.id), {
+        method: "PATCH",
+        body: JSON.stringify({
+          employee_code: profileForm.employee_code.trim().toUpperCase(),
+          first_name: profileForm.first_name.trim(),
+          last_name: profileForm.last_name.trim(),
+          email: profileForm.email.trim().toLowerCase(),
+          phone: profileForm.phone.trim(),
+          country: profileForm.country.trim(),
+          city: profileForm.city.trim(),
+          designation: profileForm.designation.trim(),
+          joining_date: profileForm.joining_date,
+          manager_id: profileForm.manager_id || null,
+          department_id: profileForm.department_id || null,
+          emergency_contact_name: emergencyName || null,
+          emergency_contact_relationship: profileForm.emergency_contact_relationship.trim() || null,
+          emergency_contact_phone: emergencyPhone || null,
+        }),
+      });
+      setNotice("Employee profile details saved.");
+      setNoticeIsError(false);
+      await Promise.all([load(true), loadDetail(selectedRecord.id)]);
+    } catch (caught) {
+      setProfileError(caught instanceof Error ? caught.message : "Unable to save employee profile details.");
+    } finally {
+      setProfileSaving(false);
     }
   }
 
