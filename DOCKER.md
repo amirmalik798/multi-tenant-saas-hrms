@@ -117,6 +117,17 @@ docker compose cp db:/tmp/crm_db.dump ./backups/crm_db-latest.dump
 - The restore container creates a separate `hrms_app` login and grants it access to the restored application objects. The backend does not use the PostgreSQL administrator account.
 - Existing SQL migrations are not automatically replayed against the restored database. The dump is expected to contain the current schema. Apply future migrations deliberately, after taking a backup, using the database administrator account.
 
+### Apply the UK sponsorship document metadata update
+
+After pulling a version that includes `20261224_add_uk_sponsorship_document_metadata.sql`, take a database backup first, then run this from the repository root in PowerShell:
+
+```powershell
+Get-Content -Raw .\\backend\\scripts\\migrations\\20261224_add_uk_sponsorship_document_metadata.sql |
+  docker compose --env-file .env.docker exec -T db psql -v ON_ERROR_STOP=1 -U hrms_owner -d crm_db
+```
+
+The migration adds structured metadata storage to the existing sponsorship and employee-document records. It does not delete or rewrite uploaded files or document versions. It is safe to rerun.
+
 ## Configuration and security
 
 - Secrets are supplied at runtime through the untracked `.env.docker` file; they are not copied into either image.
