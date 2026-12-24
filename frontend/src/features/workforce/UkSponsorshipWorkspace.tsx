@@ -109,8 +109,28 @@ type SponsorshipDocument = {
   uploaded_at: string;
   effective_from?: string | null;
   effective_to?: string | null;
+  document_number?: string | null;
+  reference_number?: string | null;
+  metadata?: {
+    documentNumber?: string | null;
+    referenceNumber?: string | null;
+    issuingAuthority?: string | null;
+    issuingCountry?: string | null;
+    placeOfIssue?: string | null;
+    notes?: string | null;
+  };
   download_url: string;
 };
+
+type DocumentMetadataField =
+  | "documentNumber"
+  | "referenceNumber"
+  | "issuingAuthority"
+  | "issuingCountry"
+  | "placeOfIssue"
+  | "notes"
+  | "issueDate";
+type DocumentMetadataState = Partial<Record<DocumentType, Partial<Record<DocumentMetadataField, string>>>>;
 
 type SponsorshipRecord = {
   id: string;
@@ -355,6 +375,7 @@ export function UkSponsorshipWorkspace() {
   const [drawerError, setDrawerError] = useState("");
   const [nationality, setNationality] = useState("");
   const [documentExpiryDates, setDocumentExpiryDates] = useState<Partial<Record<DocumentType, string>>>({});
+  const [documentMetadata, setDocumentMetadata] = useState<DocumentMetadataState>({});
   const [files, setFiles] = useState<Record<DocumentField, File | null>>(EMPTY_FILES);
   const [previewDocument, setPreviewDocument] = useState<{ document: SponsorshipDocument; employeeName: string } | null>(null);
   const requestId = useRef(0);
@@ -408,6 +429,12 @@ export function UkSponsorshipWorkspace() {
         record.city ?? "",
         record.country ?? "",
         record.nationality ?? "",
+        ...record.documents.flatMap((document) => [
+          document.document_number ?? "",
+          document.reference_number ?? "",
+          document.metadata?.documentNumber ?? "",
+          document.metadata?.referenceNumber ?? "",
+        ]),
       ].some((value) => value.toLowerCase().includes(query));
       if (!matchesQuery) return false;
       if (filter === "COMPLETE") return getRecordStatus(record, today).label === "Complete";
@@ -493,6 +520,19 @@ export function UkSponsorshipWorkspace() {
       initialDocumentExpiryDates.UK_VISA = sponsorship.visa_expiry_date.slice(0, 10);
     }
     setDocumentExpiryDates(initialDocumentExpiryDates);
+    const initialMetadata: DocumentMetadataState = {};
+    for (const document of sponsorship.documents) {
+      initialMetadata[document.type] = {
+        documentNumber: document.metadata?.documentNumber ?? document.document_number ?? "",
+        referenceNumber: document.metadata?.referenceNumber ?? document.reference_number ?? "",
+        issuingAuthority: document.metadata?.issuingAuthority ?? "",
+        issuingCountry: document.metadata?.issuingCountry ?? "",
+        placeOfIssue: document.metadata?.placeOfIssue ?? "",
+        notes: document.metadata?.notes ?? "",
+        issueDate: document.effective_from?.slice(0, 10) ?? "",
+      };
+    }
+    setDocumentMetadata(initialMetadata);
     setFiles(EMPTY_FILES);
   }
 
@@ -534,6 +574,14 @@ export function UkSponsorshipWorkspace() {
       body.set("visa_expiry_date", visaExpiry);
       for (const definition of DOCUMENT_FIELDS) {
         body.set("expiry_date_" + definition.type, documentExpiryDates[definition.type] ?? "");
+        const metadata = documentMetadata[definition.type] ?? {};
+        body.set("issue_date_" + definition.type, metadata.issueDate ?? "");
+        body.set("document_number_" + definition.type, metadata.documentNumber ?? "");
+        body.set("reference_number_" + definition.type, metadata.referenceNumber ?? "");
+        body.set("issuing_authority_" + definition.type, metadata.issuingAuthority ?? "");
+        body.set("issuing_country_" + definition.type, metadata.issuingCountry ?? "");
+        body.set("place_of_issue_" + definition.type, metadata.placeOfIssue ?? "");
+        body.set("notes_" + definition.type, metadata.notes ?? "");
       }
       for (const field of DOCUMENT_FIELDS) {
         const file = files[field.field];
@@ -854,6 +902,35 @@ export function UkSponsorshipWorkspace() {
                         }}
                       />
                     </Field>
+                    <div className="form-grid" style={{ marginTop: 10 }}>
+                      <Field label={definition.type === "UK_PASSPORT" ? "Passport number" : definition.type === "UK_VISA" ? "Visa number" : definition.type === "UK_CERTIFICATE_OF_SPONSORSHIP" ? "CoS reference number" : "Document number"}>
+                        <TextInput
+                          value={documentMetadata[definition.type]?.documentNumber ?? ""}
+                          maxLength={120}
+                          disabled={!canUpdate || saving || Boolean(archivingType)}
+                          placeholder="Enter document number"
+                          onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], documentNumber: event.target.value } }))}
+                        />
+                      </Field>
+                      <Field label="Issue date">
+                        <TextInput type="date" value={documentMetadata[definition.type]?.issueDate ?? ""} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], issueDate: event.target.value } }))} />
+                      </Field>
+                      <Field label="Reference number">
+                        <TextInput value={documentMetadata[definition.type]?.referenceNumber ?? ""} maxLength={120} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], referenceNumber: event.target.value } }))} />
+                      </Field>
+                      <Field label="Issuing authority">
+                        <TextInput value={documentMetadata[definition.type]?.issuingAuthority ?? ""} maxLength={160} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], issuingAuthority: event.target.value } }))} />
+                      </Field>
+                      <Field label="Issuing country">
+                        <TextInput value={documentMetadata[definition.type]?.issuingCountry ?? ""} maxLength={120} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], issuingCountry: event.target.value } }))} />
+                      </Field>
+                      <Field label="Place of issue">
+                        <TextInput value={documentMetadata[definition.type]?.placeOfIssue ?? ""} maxLength={160} disabled={!canUpdate || saving || Boolean(archivingType)} onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], placeOfIssue: event.target.value } }))} />
+                      </Field>
+                      <Field label="Additional notes">
+                        <TextInput value={documentMetadata[definition.type]?.notes ?? ""} maxLength={1000} disabled={!canUpdate || saving || Boolean(archivingType)} placeholder="Optional details" onChange={(event) => setDocumentMetadata((current) => ({ ...current, [definition.type]: { ...current[definition.type], notes: event.target.value } }))} />
+                      </Field>
+                    </div>
                     {existing ? (
                       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 9 }}>
                         <SponsorshipIcon name="file-text" size={14} />
