@@ -1,5 +1,7 @@
 "use client";
 
+
+import { EmailAddress } from "@/components/ui/EmailAddress";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { BriefcaseBusiness, Eye, Filter, Mail, MoreHorizontal, Pencil, Plus, Search, ShieldCheck, UserCheck, UserRound, UserX, Users, X } from "lucide-react";
 import { useWorkspace } from "@/components/layout/WorkspaceGate";
@@ -334,7 +336,7 @@ export function WorkforceWorkspace() {
       {loading && !rows.length ? <TableSkeleton /> : !rows.length && !error ? <div className="empty-state"><div className="state-icon"><Users size={19} /></div><h3>{search || statusFilter !== "ALL" || departmentFilter !== "ALL" ? "No matching people" : "No workforce records yet"}</h3><p>{search || statusFilter !== "ALL" || departmentFilter !== "ALL" ? "Try adjusting your search or filters." : "Workforce profiles will appear here after they have been created."}</p>{canCreate ? <Button size="sm" variant="primary" leading={<Plus size={14} />} onClick={() => { detailRequestRef.current += 1; setSelected(null); setSelectedId(null); setDetailLoading(false); setDrawerMode("create"); }}>Add workforce member</Button> : null}</div> : null}
       {rows.length ? <><div className="table-wrap"><table className="data-table"><thead><tr><th>Person</th><th>Role & department</th><th>Manager</th><th>Employment</th><th>Invitation</th><th><span className="sr-only">Actions</span></th></tr></thead><tbody>
         {rows.map((person) => <tr key={person.id}>
-          <td><button type="button" onClick={() => void openDetails(person.id)} style={{ display: "flex", alignItems: "center", gap: 10, border: 0, padding: 0, background: "transparent", textAlign: "left" }}><ProfilePhoto name={`${person.first_name} ${person.last_name}`} employeeId={person.id} className="user-avatar" /><span><span className="table-primary">{person.first_name} {person.last_name}</span><span className="table-secondary">{person.employee_code} · {person.email}</span></span></button></td>
+          <td><button type="button" onClick={() => void openDetails(person.id)} style={{ display: "flex", alignItems: "center", gap: 10, border: 0, padding: 0, background: "transparent", textAlign: "left" }}><ProfilePhoto name={`${person.first_name} ${person.last_name}`} employeeId={person.id} className="user-avatar" /><span><span className="table-primary">{person.first_name} {person.last_name}</span><span className="table-secondary">{person.employee_code} · <EmailAddress value={person.email} /></span></span></button></td>
           <td><span className="table-primary">{roleDisplay[person.workforce_role] ?? humanize(person.workforce_role)}</span><span className="table-secondary">{person.department_name || "No department"}</span></td>
           <td>{person.manager_name ? <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}><ProfilePhoto name={person.manager_name} employeeId={person.manager_id} currentUser={Boolean(person.manager_id && person.manager_id === user.employeeId)} /><span className="table-primary">{person.manager_name}</span></div> : <span style={{ color: "var(--subtle)" }}>Not assigned</span>}</td>
           <td><StatusBadge value={person.employment_status} /></td>
@@ -722,5 +724,5 @@ function EmployeeDetailsDrawer({ open, employee, loading, error, canInvite, onCl
 }
 
 function DetailSection({ title, children }: { title: string; children: ReactNode }) { return <section className="form-section"><h3 className="form-section-title">{title}</h3><div className="form-grid">{children}</div></section>; }
-function Detail({ label, value, children }: { label: string; value?: string | null; children?: ReactNode }) { return <div><p className="field-hint" style={{ margin: 0 }}>{label}</p><div style={{ marginTop: 4, color: "var(--text-strong)", fontSize: 12, fontWeight: 600 }}>{children ?? value ?? "—"}</div></div>; }
+function Detail({ label, value, children }: { label: string; value?: string | null; children?: ReactNode }) { return <div><p className="field-hint" style={{ margin: 0 }}>{label}</p><div style={{ marginTop: 4, color: "var(--text-strong)", fontSize: 12, fontWeight: 600 }}>{children ?? (label === "Email" ? <EmailAddress value={value} /> : value ?? "—")}</div></div>; }
 function TableSkeleton() { return <div style={{ padding: 19, display: "grid", gap: 15 }}>{Array.from({ length: 5 }).map((_, i) => <div key={i} className="skeleton" style={{ height: 38 }} />)}</div>; }
